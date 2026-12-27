@@ -183,3 +183,21 @@ def test_account_balance_adds_up():
     assert a["equity"] == pytest.approx(a["cash"] + a["open_value"])
     assert 0 <= a["open_value"] <= 500 and a["realised"] == 150.0
     assert a["change"] == pytest.approx(a["realised"] + a["unrealised"])
+
+
+def test_council_logs_hypotheses_and_survives_a_missing_member(tmp_path, monkeypatch):
+    from flowtrade import council
+    monkeypatch.setattr(council, "LOG", tmp_path / "c.jsonl")
+    book = {"spread_calm": {"name": "Calm", "verdict": "UNPROVEN", "wins": 28, "trials": 37, "median_ret": 0.09}}
+
+    def fake(url, key_env, payload=None):
+        if "x.ai" in url:
+            raise OSError("no key")
+        if url.endswith("/models"):
+            return {"data": [{"id": "gpt-a", "created": 1}, {"id": "gpt-b", "created": 2}, {"id": "other", "created": 9}]}
+        assert "UNPROVEN" in payload["messages"][1]["content"] and payload["model"] == "gpt-b"
+        return {"choices": [{"message": {"content": "try X"}}]}
+
+    log = council.discuss(book, fake)
+    assert [(r["member"], r["status"]) for r in log] == [("ChatGPT", "hypothesis"), ("Grok", "unavailable")]
+    assert len((tmp_path / "c.jsonl").read_text().splitlines()) == 2

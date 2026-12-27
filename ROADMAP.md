@@ -37,6 +37,12 @@ Result so far: 0 proven, 12 avoid. Every timing rule lost to holding.
   The significance test now counts every variant tried.
 - Live pipeline tab: agents, per-stock evidence-to-trade rows, finished examples.
 
+## Phase 2e: balance, self-running page, model council (done / waiting)
+- Paper account: $100,000 start, marked to market each run; history in `ledger/balance_history.jsonl`.
+- Hosted page refreshed by an hourly scheduled run on weekdays during market hours.
+- `flowtrade/council.py`: ChatGPT and Grok review the ledger and each other. Waiting on API keys
+  (network secrets for api.openai.com and api.x.ai). Their proposals are hypotheses until tested.
+
 ## Phase 3: better evidence (next)
 - From 2027-01-05: pull real option chains after the open and reprice the open paper trades.
 - Real option quotes. The largest open weakness: collect daily chains going
