@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FlowTrade: strategy evidence ledger</title>
+<style>
+:root{color-scheme:light;--bg:#f6f6f4;--surface:#fff;--line:#e3e3e0;--text:#191919;--text2:#666;
+--s1:#257de0;--s2:#f47230;--s3:#00b894;--good:#0aac23;--crit:#dc3c3d;--mid:#efefef;--pos:#257de0;--neg:#ec4647;--chip:#f0f0ee}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#111;--surface:#191919;--line:#333;--text:#efefef;--text2:#9c9c9c;
+--s1:#338ced;--s2:#e76624;--s3:#00a888;--mid:#383838;--pos:#338ced;--neg:#eb6263;--chip:#2a2a2a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1120px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:26px;margin:0 0 4px;letter-spacing:-.01em}
+h2{font-size:18px;margin:0 0 4px}
+.sub{color:var(--text2);margin:0 0 14px}
+.lead{font-size:17px;max-width:70ch;margin:12px 0 22px}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--chip);margin-left:8px;vertical-align:middle}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin-bottom:18px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:18px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.tile b{display:block;font-size:28px;line-height:1.15;font-variant-numeric:tabular-nums}
+.tile span{color:var(--text2);font-size:13px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th{font-size:12px;font-weight:600;color:var(--text2);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:8px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.n,th.n{text-align:right}
+tbody tr.row{cursor:pointer}
+tbody tr.row:hover,tbody tr.sel{background:var(--chip)}
+.scroll{overflow-x:auto}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;border:1.5px solid var(--text2);white-space:nowrap}
+.chip.PROVEN{border-color:var(--good)}.chip.AVOID{border-color:var(--crit)}
+.chip i{font-style:normal;width:14px;height:14px;border-radius:50%;display:inline-grid;place-items:center;color:#fff;font-size:10px;background:var(--text2)}
+.chip.PROVEN i{background:var(--good)}.chip.AVOID i{background:var(--crit)}
+.bar{position:relative;height:10px;width:120px;background:var(--mid);border-radius:4px;display:inline-block;vertical-align:middle;margin-right:8px}
+.bar u{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--s1)}
+.bar s{position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:var(--text)}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+button{font:inherit;font-size:13px;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:99px;padding:4px 12px;cursor:pointer}
+button[aria-pressed=true]{background:var(--text);color:var(--surface);border-color:var(--text)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;margin:6px 0}
+.legend span::before{content:"";display:inline-block;width:14px;height:3px;border-radius:2px;background:var(--c);margin-right:6px;vertical-align:middle}
+svg{display:block;width:100%;height:auto}
+svg text{fill:var(--text2);font-size:12px}
+svg .lab{fill:var(--text);font-weight:600}
+.grid{stroke:var(--line);stroke-width:1}
+#tip{position:fixed;pointer-events:none;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.15);display:none;z-index:9;font-variant-numeric:tabular-nums}
+#tip div::before{content:"";display:inline-block;width:10px;height:3px;background:var(--c,transparent);margin-right:6px;vertical-align:middle}
+.heat td{text-align:center;padding:0;border:2px solid var(--surface)}
+.heat td.c{height:34px;min-width:64px;border-radius:6px;font-size:13px}
+.heat td.name{text-align:left;padding:4px 10px 4px 0;white-space:nowrap}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:6px 28px}
+.kv{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:5px 0}
+.kv span{color:var(--text2)}
+.note{color:var(--text2);font-size:13px;margin:8px 0 0}
+ul{margin:8px 0 0;padding-left:20px}li{margin-bottom:6px;max-width:80ch}
+</style>
+</head>
+<body>
+<main>
+<h1>FlowTrade <span class="tag">Paper trading only</span></h1>
+<p class="sub" id="sub"></p>
+<p class="lead" id="lead"></p>
+<div class="tiles" id="tiles"></div>
+
+<section class="card">
+<h2>Growth of $10,000</h2>
+<p class="sub">Out-of-sample results after costs, 1997 onward. Log scale. Select a strategy in the ledger to add it.</p>
+<div class="legend" id="legend"></div>
+<svg id="chart" viewBox="0 0 960 380" role="img" aria-label="Growth of 10,000 dollars: holding versus the timing rules"></svg>
+</section>
+
+<section class="card">
+<h2>Strategy ledger</h2>
+<p class="sub">A trial is one strategy on one stock over one five-year era it was not tuned on. A win means a better risk-adjusted return than simply holding that stock, without losing money.</p>
+<div class="filters" id="filters"></div>
+<div class="scroll"><table id="ledger"></table></div>
+</section>
+
+<section class="card" id="detail"></section>
+
+<section class="card">
+<h2>Win rate against holding, era by era</h2>
+<p class="sub">Share of stocks on which the strategy beat holding in each era. Blue is above 50%, red is below.</p>
+<div class="scroll"><table class="heat" id="heat"></table></div>
+</section>
+
+<section class="card">
+<h2>Trade gate</h2>
+<p class="sub" id="gatesub"></p>
+<div class="scroll"><table id="gate"></table></div>
+<div class="filters"><button id="more">Show all</button></div>
+</section>
+
+<section class="card">
+<h2>How to read this, and what it does not show</h2>
+<ul id="notes"></ul>
+</section>
+</main>
+<div id="tip"></div>
+<script>
+const D=/*DATA*/null;
+const $=s=>document.querySelector(s), pct=(x,d=0)=>(x*100).toFixed(d)+'%';
+const money=x=>'$'+Math.round(x).toLocaleString('en-US');
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const ICON={PROVEN:'✓',AVOID:'✕',UNPROVEN:'?'}, LABEL={PROVEN:'Proven',AVOID:'Avoid',UNPROVEN:'Unproven'};
+const chip=v=>`<span class="chip ${v}"><i>${ICON[v]}</i>${LABEL[v]}</span>`;
+let sel=D.strategies[0].id, filter='ALL', showAll=false;
+const S=id=>D.strategies.find(s=>s.id===id);
+
+$('#sub').textContent=`${D.meta.tickers} US stocks, daily prices ${D.quality.start.slice(0,4)} to ${D.meta.data_end}. ${D.strategies.length} strategies, ${D.trials.toLocaleString()} out-of-sample trials, ${D.meta.cost_bps_per_side} basis points of cost per trade side.`;
+const c=D.counts;
+$('#lead').textContent = c.PROVEN===0
+ ? `No strategy has earned a place on the proven list. All ${c.AVOID} timing rules tested did worse than simply holding the same stocks, in era after era, so the gate currently blocks every one of them.`
+ : `${c.PROVEN} of ${D.strategies.length} strategies beat holding consistently enough to be approved for paper trading; ${c.AVOID} are on the avoid list.`;
+$('#tiles').innerHTML=[[c.PROVEN,'Proven: allowed to trade'],[c.AVOID,'Avoid: blocked'],[c.UNPROVEN,'Unproven: blocked'],
+ [`${D.pit.lost_again}/${D.pit.flagged}`,'Avoid-list calls that failed again in the next era'],
+ [`${D.gate.allowed}/${D.gate.signals}`,'Current buy signals let through the gate']].map(t=>`<div class="tile"><b>${t[0]}</b><span>${t[1]}</span></div>`).join('');
+
+/* ---------- line chart ---------- */
+function drawChart(){
+ const svg=$('#chart'),W=960,H=380,m={l:64,r:170,t:14,b:30};
+ const series=[{n:'Hold every stock',d:D.hold,c:'--s1'},{n:'Average of all 12 rules',d:D.rules,c:'--s2'},{n:S(sel).name,d:S(sel).curve,c:'--s3'}];
+ const all=series.flatMap(s=>s.d),lo=Math.log10(Math.min(...all,1e4)*.8),hi=Math.log10(Math.max(...all)*1.25),n=D.months.length;
+ const x=i=>m.l+i/(n-1)*(W-m.l-m.r), y=v=>m.t+(hi-Math.log10(v))/(hi-lo)*(H-m.t-m.b);
+ let h='';
+ for(let p=Math.ceil(lo);p<=Math.floor(hi);p++){const v=10**p;h+=`<line class="grid" x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}"/><text x="${m.l-8}" y="${y(v)+4}" text-anchor="end">${v>=1e6?'$'+v/1e6+'M':'$'+v/1e3+'k'}</text>`}
+ D.months.forEach((mo,i)=>{if(mo.endsWith('-01')&&(+mo.slice(0,4))%5===0)h+=`<text x="${x(i)}" y="${H-8}" text-anchor="middle">${mo.slice(0,4)}</text>`});
+ const ends=series.map(s=>({s,y:y(s.d[n-1])})).sort((a,b)=>a.y-b.y);
+ for(let i=1;i<ends.length;i++)if(ends[i].y-ends[i-1].y<30)ends[i].y=ends[i-1].y+30;
+ series.forEach(s=>{h+=`<path d="${s.d.map((v,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1)).join('')}" fill="none" stroke="var(${s.c})" stroke-width="2" stroke-linejoin="round"/>`});
+ ends.forEach(e=>{h+=`<text class="lab" x="${W-m.r+8}" y="${e.y+1}">${e.s.n.length>24?e.s.n.slice(0,23)+'…':e.s.n}</text><text x="${W-m.r+8}" y="${e.y+15}">${money(e.s.d[n-1])}</text>`});
+ h+=`<line id="cross" class="grid" y1="${m.t}" y2="${H-m.b}" style="display:none;stroke:var(--text2)"/><rect id="hit" x="${m.l}" y="${m.t}" width="${W-m.l-m.r}" height="${H-m.t-m.b}" fill="transparent"/>`;
+ svg.innerHTML=h;
+ $('#legend').innerHTML=series.map(s=>`<span style="--c:var(${s.c})">${s.n}</span>`).join('');
+ const hit=$('#hit'),cross=$('#cross'),tip=$('#tip');
+ hit.onmousemove=e=>{const r=svg.getBoundingClientRect(),px=(e.clientX-r.left)/r.width*W;
+  const i=Math.max(0,Math.min(n-1,Math.round((px-m.l)/(W-m.l-m.r)*(n-1))));
+  cross.setAttribute('x1',x(i));cross.setAttribute('x2',x(i));cross.style.display='';
+  tip.innerHTML=`<b>${D.months[i]}</b>`+series.map(s=>`<div style="--c:var(${s.c})">${s.n}: ${money(s.d[i])}</div>`).join('');
+  tip.style.display='block';tip.style.left=Math.min(e.clientX+14,innerWidth-270)+'px';tip.style.top=(e.clientY+14)+'px'};
+ hit.onmouseleave=()=>{cross.style.display='none';tip.style.display='none'};
+}
+
+/* ---------- ledger ---------- */
+function drawLedger(){
+ $('#filters').innerHTML=[['ALL','All'],['PROVEN','Proven'],['AVOID','Avoid'],['UNPROVEN','Unproven']].map(f=>`<button data-f="${f[0]}" aria-pressed="${filter===f[0]}">${f[1]} (${f[0]==='ALL'?D.strategies.length:c[f[0]]})</button>`).join('');
+ const rows=D.strategies.filter(s=>filter==='ALL'||s.verdict===filter).sort((a,b)=>b.win_rate-a.win_rate);
+ $('#ledger').innerHTML=`<thead><tr><th>Strategy</th><th>Type</th><th>Verdict</th><th>Wins against holding</th><th class="n">Eras won</th><th class="n">Trials that made money</th><th class="n">Median 5-year return</th><th class="n">Same, just holding</th></tr></thead><tbody>`+
+ (rows.map(s=>`<tr class="row ${s.id===sel?'sel':''}" data-id="${s.id}" tabindex="0"><td><b>${s.name}</b></td><td>${s.family}</td><td>${chip(s.verdict)}</td>
+ <td><span class="bar" title="Line marks 50%"><u style="width:${s.win_rate*100}%"></u><s></s></span>${pct(s.win_rate)} <span style="color:var(--text2)">(${s.wins}/${s.trials})</span></td>
+ <td class="n">${s.eras_won} of ${s.eras}</td><td class="n">${pct(s.made_money)}</td><td class="n">${pct(s.median_ret)}</td><td class="n">${pct(s.bh_median_ret)}</td></tr>`).join('')||`<tr><td colspan="8" style="color:var(--text2)">Nothing in this list yet.</td></tr>`)+'</tbody>';
+ document.querySelectorAll('#filters button').forEach(b=>b.onclick=()=>{filter=b.dataset.f;drawLedger()});
+ document.querySelectorAll('#ledger tr.row').forEach(r=>{const go=()=>{sel=r.dataset.id;render()};r.onclick=go;r.onkeydown=e=>{if(e.key==='Enter')go()}});
+}
+
+/* ---------- detail ---------- */
+function drawDetail(){
+ const s=S(sel),kv=(a,b)=>`<div class="kv"><span>${a}</span><b>${b}</b></div>`;
+ $('#detail').innerHTML=`<h2>${s.name} ${chip(s.verdict)}</h2><p class="sub">${s.idea}</p>
+ <p><b>Why this verdict:</b> ${s.reasons.join(' ')}</p>
+ <div class="two"><div>
+ ${kv('Wins against holding',`${s.wins} of ${s.trials} (${pct(s.win_rate)})`)}
+ ${kv('Beat holding on raw return',pct(s.beat_return))}
+ ${kv('Median 5-year return',`${pct(s.median_ret)} vs ${pct(s.bh_median_ret)} holding`)}
+ ${kv('Median Sharpe ratio',`${s.median_sharpe.toFixed(2)} vs ${s.bh_median_sharpe.toFixed(2)} holding`)}
+ ${kv('Median worst drawdown',`${pct(s.median_mdd)} vs ${pct(s.bh_median_mdd)} holding`)}
+ </div><div>
+ ${kv('Time invested',pct(s.exposure))}
+ ${kv('Individual trades',s.n_trades.toLocaleString())}
+ ${kv('Trades that were profitable',pct(s.trade_hit))}
+ ${kv('Average winning / losing trade',`+${pct(s.avg_win,1)} / ${pct(s.avg_loss,1)}`)}
+ ${kv('Win rate at 0 / 5 / 25 bps cost',`${pct(s.cost_win['0'])} / ${pct(s.cost_win['5'])} / ${pct(s.cost_win['25'])}`)}
+ </div></div>
+ <p class="note">Settings chosen most often by the tuning step: ${Object.entries(s.params).map(([k,v])=>`${k} (${v} trials)`).join('; ')}.</p>`;
+}
+
+/* ---------- heatmap ---------- */
+function mix(a,b,t){const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),A=p(a),B=p(b);return A.map((v,i)=>Math.round(v+(B[i]-v)*t))}
+function drawHeat(){
+ const mid=css('--mid'),pos=css('--pos'),neg=css('--neg');
+ const rows=[...D.strategies].sort((a,b)=>b.win_rate-a.win_rate);
+ $('#heat').innerHTML=`<thead><tr><th></th>${D.eras.map(e=>`<th style="text-align:center">${e}</th>`).join('')}</tr></thead><tbody>`+rows.map(s=>`<tr><td class="name">${s.name}</td>${s.era_win.map((w,i)=>{
+  const t=Math.min(1,Math.abs(w-.5)*2),rgb=mix(mid,w>=.5?pos:neg,t),lum=(.299*rgb[0]+.587*rgb[1]+.114*rgb[2]);
+  return `<td class="c" style="background:rgb(${rgb});color:${lum>150?'#191919':'#fff'}" title="${s.name}, ${D.eras[i]}: won on ${Math.round(w*s.era_n[i])} of ${s.era_n[i]} stocks">${pct(w)}</td>`}).join('')}</tr>`).join('')+'</tbody>';
+}
+
+/* ---------- gate ---------- */
+function drawGate(){
+ const g=D.gate;
+ $('#gatesub').textContent=`After the latest close the rules produced ${g.signals} buy signals. The gate allowed ${g.allowed} and refused ${g.signals-g.allowed}, so the paper account holds ${money(g.cash)} in cash and no positions.`;
+ const rows=showAll?g.sample:g.sample.slice(0,8);
+ $('#gate').innerHTML='<thead><tr><th>Date</th><th>Stock</th><th>Strategy asking to buy</th><th>Ledger verdict</th><th>Gate decision</th></tr></thead><tbody>'+rows.map(r=>`<tr><td>${r.date}</td><td><b>${r.ticker}</b></td><td>${r.strategy}</td><td>${chip(r.verdict)}</td><td>${r.allowed?'Allowed':'Blocked'}</td></tr>`).join('')+'</tbody>';
+ $('#more').textContent=showAll?'Show fewer':`Show all ${g.sample.length}`;
+ $('#more').onclick=()=>{showAll=!showAll;drawGate()};
+}
+
+$('#notes').innerHTML=[
+ `<b>Verdict rule.</b> ${D.meta.rule}`,
+ `<b>No tuning on the test data.</b> Each strategy's settings are picked on the ${D.meta.train_years} years before an era and then scored on the era itself. Signals use prices up to the close and trade at the next open.`,
+ `<b>The avoid list has predicted well so far.</b> Judged using earlier eras only, ${D.pit.flagged} strategy-era calls were on the avoid list going into ${D.pit.eras.join(', ')}; ${D.pit.lost_again} lost to holding again.`,
+ `<b>Survivorship bias.</b> The data holds only companies still listed today, many of them among the best performers of the period. That flatters holding and makes every rule that spends time in cash look worse. Expect the gap to narrow on a universe that includes failed companies and index funds.`,
+ `<b>Most rules still made money.</b> Losing to holding is not the same as losing money. The ledger shows both columns.`,
+ `<b>Not modelled.</b> Interest on idle cash, taxes, and price impact. Prices are adjusted for splits and dividends. ${D.quality.moves_over_50pct} one-day moves above 50% were found in ${D.quality.bars.toLocaleString()} bars and left in.`,
+ `<b>Past results do not guarantee future results.</b> This is research on a simulated account, not investment advice.`
+].map(t=>`<li>${t}</li>`).join('');
+
+function render(){drawChart();drawLedger();drawDetail();drawHeat();drawGate()}
+render();
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change',render);
+</script>
+</body>
+</html>

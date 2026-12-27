@@ -1,0 +1,189 @@
+{
+  "meta": {
+    "cost_bps_per_side": 5.0,
+    "data_commit": "2c813eb66dadc77b1572901acca3a6316ca1e700",
+    "data_end": "2026-12-11",
+    "data_source": "github.com/eshaanmattoo/us_stocks",
+    "eras": [
+      "1997-01",
+      "2002-06",
+      "2007-11",
+      "2012-16",
+      "2017-21",
+      "2022-26"
+    ],
+    "rule": "PROVEN needs all three: win rate >= 55%, significant after a Bonferroni\ncorrection for the number of strategies tested, and a majority of tickers\nwon in all eras but at most one. AVOID is the mirror image, or a median\ntrial that loses money. Everything else is UNPROVEN.",
+    "tickers": 46,
+    "train_years": 5
+  },
+  "strategies": {
+    "bollinger_revert": {
+      "eras": 6,
+      "eras_lost": 6,
+      "eras_won": 0,
+      "median_ret": 0.23009005157785278,
+      "p_adj": 8.045796267457365e-14,
+      "reasons": [
+        "Lost a majority of tickers in 6 of 6 eras."
+      ],
+      "trials": 229,
+      "verdict": "AVOID",
+      "win_rate": 0.24890829694323144,
+      "wins": 57
+    },
+    "chase_spike": {
+      "eras": 6,
+      "eras_lost": 6,
+      "eras_won": 0,
+      "median_ret": 0.0,
+      "p_adj": 4.024367008225269e-38,
+      "reasons": [
+        "Lost a majority of tickers in 6 of 6 eras."
+      ],
+      "trials": 229,
+      "verdict": "AVOID",
+      "win_rate": 0.09606986899563319,
+      "wins": 22
+    },
+    "donchian": {
+      "eras": 6,
+      "eras_lost": 6,
+      "eras_won": 0,
+      "median_ret": 0.33348331998228,
+      "p_adj": 1.4072089930079348e-18,
+      "reasons": [
+        "Lost a majority of tickers in 6 of 6 eras."
+      ],
+      "trials": 229,
+      "verdict": "AVOID",
+      "win_rate": 0.2096069868995633,
+      "wins": 48
+    },
+    "down_streak": {
+      "eras": 6,
+      "eras_lost": 6,
+      "eras_won": 0,
+      "median_ret": 0.22646422268676458,
+      "p_adj": 4.1888839713494776e-11,
+      "reasons": [
+        "Lost a majority of tickers in 6 of 6 eras."
+      ],
+      "trials": 229,
+      "verdict": "AVOID",
+      "win_rate": 0.27510917030567683,
+      "wins": 63
+    },
+    "low_vol_regime": {
+      "eras": 6,
+      "eras_lost": 5,
+      "eras_won": 1,
+      "median_ret": 0.41617734092211833,
+      "p_adj": 2.831303888038519e-10,
+      "reasons": [
+        "Lost a majority of tickers in 5 of 6 eras."
+      ],
+      "trials": 229,
+      "verdict": "AVOID",
+      "win_rate": 0.2838427947598253,
+      "wins": 65
+    },
+    "rsi2_dip": {
+      "eras": 6,
+      "eras_lost": 5,
+      "eras_won": 0,
+      "median_ret": 0.13105921126780262,
+      "p_adj": 8.347440339755291e-15,
+      "reasons": [
+        "Lost a majority of tickers in 5 of 6 eras."
+      ],
+      "trials": 229,
+      "verdict": "AVOID",
+      "win_rate": 0.24017467248908297,
+      "wins": 55
+    },
+    "sell_in_may": {
+      "eras": 6,
+      "eras_lost": 5,
+      "eras_won": 1,
+      "median_ret": 0.44746726488149013,
+      "p_adj": 7.882683432777797e-16,
+      "reasons": [
+        "Lost a majority of tickers in 5 of 6 eras."
+      ],
+      "trials": 229,
+      "verdict": "AVOID",
+      "win_rate": 0.2314410480349345,
+      "wins": 53
+    },
+    "sma_cross": {
+      "eras": 6,
+      "eras_lost": 6,
+      "eras_won": 0,
+      "median_ret": 0.4971498882059795,
+      "p_adj": 3.677478322088741e-19,
+      "reasons": [
+        "Lost a majority of tickers in 6 of 6 eras."
+      ],
+      "trials": 229,
+      "verdict": "AVOID",
+      "win_rate": 0.2052401746724891,
+      "wins": 47
+    },
+    "sma_trend": {
+      "eras": 6,
+      "eras_lost": 6,
+      "eras_won": 0,
+      "median_ret": 0.44468769604264824,
+      "p_adj": 6.758457242716949e-17,
+      "reasons": [
+        "Lost a majority of tickers in 6 of 6 eras."
+      ],
+      "trials": 229,
+      "verdict": "AVOID",
+      "win_rate": 0.22270742358078602,
+      "wins": 51
+    },
+    "trailing_stop": {
+      "eras": 6,
+      "eras_lost": 6,
+      "eras_won": 0,
+      "median_ret": 0.5114708433584307,
+      "p_adj": 2.0283621148408937e-12,
+      "reasons": [
+        "Lost a majority of tickers in 6 of 6 eras."
+      ],
+      "trials": 229,
+      "verdict": "AVOID",
+      "win_rate": 0.26200873362445415,
+      "wins": 60
+    },
+    "ts_momentum": {
+      "eras": 6,
+      "eras_lost": 6,
+      "eras_won": 0,
+      "median_ret": 0.491725307697233,
+      "p_adj": 3.677478322088741e-19,
+      "reasons": [
+        "Lost a majority of tickers in 6 of 6 eras."
+      ],
+      "trials": 229,
+      "verdict": "AVOID",
+      "win_rate": 0.2052401746724891,
+      "wins": 47
+    },
+    "turn_of_month": {
+      "eras": 6,
+      "eras_lost": 6,
+      "eras_won": 0,
+      "median_ret": 0.19470783287163584,
+      "p_adj": 2.3365518049274487e-16,
+      "reasons": [
+        "Lost a majority of tickers in 6 of 6 eras."
+      ],
+      "trials": 229,
+      "verdict": "AVOID",
+      "win_rate": 0.22707423580786026,
+      "wins": 52
+    }
+  }
+}
