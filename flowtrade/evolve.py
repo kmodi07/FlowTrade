@@ -41,10 +41,29 @@ FLAGS = {"up": ("SPY above its 20-day average", "SPY below its 20-day average"),
          "above200": ("SPY is above its 200-day average", "SPY is below its 200-day average"),
          "three_down": ("SPY has closed down three days running", "SPY has not closed down three days running"),
          "nr7": ("yesterday had the narrowest range of the past seven days", "yesterday was not a narrow-range day"),
-         "turn_month": ("it is the last or one of the first three trading days of the month", "it is mid-month")}
+         "turn_month": ("it is the last or one of the first three trading days of the month", "it is mid-month"),
+         # news and economics, each known before the open
+         "news_high": ("newspaper coverage of policy uncertainty is above its 20-day average", "newspaper coverage of policy uncertainty is below its 20-day average"),
+         "news_spike": ("uncertainty in the news jumped yesterday to more than twice its 60-day average", "there was no jump in news uncertainty yesterday"),
+         "vix_jump": ("the fear index jumped more than 10% yesterday", "the fear index did not jump yesterday"),
+         "curve_inverted": ("short-term interest rates are above long-term rates", "long-term interest rates are above short-term rates"),
+         "rates_jump": ("the 10-year yield rose more than 0.25 points in a month", "the 10-year yield has not jumped"),
+         "oil_shock": ("oil moved more than 8% in a week", "oil is steady"),
+         "dollar_up": ("the dollar is above its 20-day average", "the dollar is below its 20-day average"),
+         "fed_moved": ("the Fed changed its interest rate in the past five trading days", "the Fed has not just changed rates"),
+         "jobs_day": ("it is the first Friday of the month, when the jobs report comes out", "it is not jobs-report day"),
+         "expiry_day": ("it is the third Friday of the month, when monthly options expire", "it is not monthly options expiry")}
 MODES = {"bull": "Bull call every trading day", "bear": "Bear put every trading day",
          "trend": "Bull call above the 20-day average, bear put below it",
          "gap": "Trade in the direction of the opening gap", "fade": "Trade against the opening gap"}
+
+
+WORLD: dict = {}         # filled by the caller from sources.world(); without it the news flags are all False
+
+
+def _prior(s: pd.Series, index) -> pd.Series:
+    """A series as it stood at the previous trading day's close."""
+    return s.reindex(index, method="ffill").shift(1)
 
 
 def table(spy: pd.DataFrame, vix: pd.Series, mult: float) -> pd.DataFrame:
@@ -68,6 +87,22 @@ def table(spy: pd.DataFrame, vix: pd.Series, mult: float) -> pd.DataFrame:
     m = pd.Series(spy.index.to_period("M"), index=spy.index)
     nth, last = m.groupby(m).cumcount(), m != m.shift(-1)
     d["turn_month"] = ((nth < 3) | last).reindex(d.index)
+    ix, w = spy.index, WORLD
+    none = pd.Series(False, index=ix)
+    n = w.get("news")
+    d["news_high"] = ((_prior(n, ix) > _prior(n.rolling(20).mean(), ix)) if n is not None else none).reindex(d.index)
+    d["news_spike"] = ((_prior(n, ix) > 2 * _prior(n.rolling(60).mean(), ix)) if n is not None else none).reindex(d.index)
+    vv = vix.reindex(ix)
+    d["vix_jump"] = (vv.shift(1) > 1.10 * vv.shift(2)).reindex(d.index)
+    d["curve_inverted"] = ((_prior(w["curve"], ix) < 0) if "curve" in w else none).reindex(d.index)
+    d["rates_jump"] = ((_prior(w["y10"] - w["y10"].shift(21), ix) > 0.25) if "y10" in w else none).reindex(d.index)
+    d["oil_shock"] = ((_prior(w["oil"].where(w["oil"] > 0).pct_change(5, fill_method=None).abs(), ix) > 0.08) if "oil" in w else none).reindex(d.index)
+    d["dollar_up"] = ((_prior(w["dollar"], ix) > _prior(w["dollar"].rolling(20).mean(), ix)) if "dollar" in w else none).reindex(d.index)
+    d["fed_moved"] = ((_prior((w["fed"].diff() != 0).rolling(5).max(), ix) > 0) if "fed" in w else none).reindex(d.index).fillna(False)
+    d["jobs_day"] = (d.index.dayofweek == 4) & (d.index.day <= 7)
+    d["expiry_day"] = (d.index.dayofweek == 4) & (d.index.day >= 15) & (d.index.day <= 21)
+    for f in FLAGS:
+        d[f] = d[f].fillna(False).astype(bool)
     d["close"] = spy.Close.reindex(d.index)
     d["week"] = d.index.to_period("W").astype(str)
     d["quarter"] = d.index.to_period("Q").astype(str)
@@ -111,8 +146,13 @@ def revise(past: pd.DataFrame, mode: str, vetoes: frozenset):
                               f"{score:+.1%} per trade against {now:+.1%} for the current rules.")
 
 
+REVIEW = ["news_high", "news_spike", "vix_jump", "fed_moved", "rates_jump", "curve_inverted", "oil_shock", "dollar_up",
+          "jobs_day", "expiry_day", "up", "calm"]      # what the agents check before each trade, shown on the page
+
+
 def run(spy: pd.DataFrame, vix: pd.Series, mult: float, adapt: bool = True) -> dict:
     d = table(spy, vix, mult)
+    mask = (d[REVIEW].values * (1 << np.arange(len(REVIEW)))).sum(axis=1)
     mode, vetoes, gen = "bull", frozenset(), 1
     bal, eq, trades, runs = START, [], [], []
     gens = [{"gen": 1, "day": 0, "rules": describe(mode, vetoes), "reason": "Starting point: the strategy as described, no filters."}]
@@ -126,7 +166,7 @@ def run(spy: pd.DataFrame, vix: pd.Series, mult: float, adapt: bool = True) -> d
                 n = max(1, int(bal * RISK // (daytrade.PAY * 100)))
                 pnl = n * 100 * (s - daytrade.PAY)
                 bal += pnl
-                trades.append([pos[day], int(b), round(float(s), 2), n, round(pnl, 2), gen])
+                trades.append([pos[day], int(b), round(float(s), 2), n, round(pnl, 2), gen, int(mask[pos[day]])])
             eq.append(round(bal, 2))
         if pos[dq.index[-1]] < WARMUP_DAYS:
             continue
@@ -165,6 +205,7 @@ def build(spy: pd.DataFrame, vix: pd.Series, base: str = "slightly dear") -> dic
     out = run(spy, vix, daytrade.PRICING[base])
     fixed = run(spy, vix, daytrade.PRICING[base], adapt=False)
     out |= {"fixed": fixed["equity"], "fixed_final": fixed["final"], "start": START, "risk": RISK, "case": base,
+            "review": [[FLAGS[f][0], FLAGS[f][1]] for f in REVIEW],
             "indicators": indicators(spy, vix, daytrade.PRICING[base]), "max_filters": MAX_FILTERS,
             "pay": daytrade.PAY, "sell_cap": daytrade.SELL_CAP, "warmup": WARMUP_DAYS,
             "cases": {k: {"adaptive": run(spy, vix, m)["final"] if k != base else out["final"],
@@ -175,6 +216,7 @@ def build(spy: pd.DataFrame, vix: pd.Series, base: str = "slightly dear") -> dic
 
 if __name__ == "__main__":
     from . import sources
+    WORLD.update(sources.world())
     r = build(sources.prices("SPY"), sources.prices("%5EVIX").Close)
     print(len(r["days"]), len(r["trades"]), "final", r["final"], "fixed", r["fixed_final"], r["runs_won"], r["runs_lost"], r["cases"])
     for g in r["gens"]:

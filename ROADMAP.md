@@ -79,6 +79,13 @@ Result so far: 0 proven, 12 avoid. Every timing rule lost to holding.
 - Indicators from trading books added as candidates (two-day RSI, 200-day filter, three down days,
   narrow-range day, turn of the month). Page restyled as a dark bot console.
 
+## Phase 2k: news and economics in the replay (done)
+- The bot's evidence now includes a daily newspaper-based policy uncertainty index (1985 on), fear-index
+  jumps, Fed rate changes, the yield curve, 10-year yield jumps, oil shocks, the dollar, jobs-report days
+  and options expiry days, all as known before the open. Result: $100,000 -> $120,996 (1996-2026).
+- Not available for the past: actual headlines and social posts. The GDELT news archive was allowed
+  but refused connections. Headlines are logged from now on so a real archive builds up.
+
 ## Phase 3: better evidence (next)
 - From 2027-01-05: pull real option chains after the open and reprice the open paper trades.
 - Real option quotes. The largest open weakness: collect daily chains going

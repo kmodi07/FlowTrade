@@ -26,6 +26,7 @@ main{max-width:1180px;margin:0 auto;padding:22px 22px 60px;width:100%}
 .botgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px;margin-bottom:16px}
 .ptitle{font-size:13px;font-weight:600;color:var(--text2);margin-bottom:6px;text-transform:none}
 .console{background:#07090c;border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace;color:#b9f5c8;min-height:176px;margin:0;white-space:pre-wrap}
+.review{list-style:none;margin:0;padding:0;font-size:13px;columns:2;column-gap:18px}.review li{margin:0 0 5px;break-inside:avoid;max-width:none}.review .warn{color:var(--text)}.review .okk{color:var(--text2)}
 .rules{margin:0;padding-left:20px;font-size:14px}.rules li{margin-bottom:4px}
 .mk{width:10px!important;height:10px!important;border-radius:50%!important}.mk.win{background:var(--good);border-radius:0!important;clip-path:polygon(50% 0,100% 100%,0 100%)}.mk.loss{background:var(--crit)}
 h1{font-size:26px;margin:0 0 4px;letter-spacing:-.01em}
@@ -119,9 +120,10 @@ ul{margin:8px 0 0;padding-left:20px}li{margin-bottom:6px;max-width:80ch}
 <div class="legend"><span><i style="background:var(--s1)"></i>Bot that revises its rules</span><span><i style="background:var(--s2)"></i>Same bot, rules never changed</span></div></div>
 </div>
 <div class="botgrid">
+<div><div class="ptitle">News and economics reviewed before the latest trade <span id="bt-revday"></span></div><ul class="review" id="bt-review"></ul></div>
 <div><div class="ptitle">Rule book in use</div><ol class="rules" id="bt-rules"></ol><p class="note" id="bt-why"></p></div>
-<div><div class="ptitle">Latest trades</div><div class="scroll"><table id="bt-trades"></table></div></div>
 </div>
+<div class="ptitle">Latest trades</div><div class="scroll"><table id="bt-trades"></table></div>
 <div class="ptitle">Bot log</div><pre class="console" id="bt-log" aria-live="off"></pre>
 <p class="note" id="bt-note"></p>
 </section>
@@ -480,6 +482,7 @@ function drawBot(){
   $('#bt-eq').innerHTML=e;
   $('#bt-rules').innerHTML=g.rules.map(r=>`<li>${esc(r)}</li>`).join('');$('#bt-why').textContent=g.reason;
   $('#bt-trades').innerHTML='<thead><tr><th>Date</th><th>Side</th><th class="n">Spreads</th><th class="n">Bought</th><th class="n">Sold</th><th class="n">Profit or loss</th></tr></thead><tbody>'+(tp?T.slice(Math.max(0,tp-8),tp).reverse().map(t=>`<tr><td>${B.days[t[0]]}</td><td>${t[1]?'Bull call':'Bear put'}</td><td class="n">${t[3]}</td><td class="n">$${B.pay.toFixed(2)}</td><td class="n">$${t[2].toFixed(2)}</td><td class="n ${t[4]>0?'up':'dn'}">${sgn(t[4])}</td></tr>`).join(''):'<tr><td colspan="6">No trades yet.</td></tr>')+'</tbody>';
+  const lt=tp?T[tp-1]:null;$('#bt-revday').textContent=lt?'· '+B.days[lt[0]]:'';$('#bt-review').innerHTML=lt?B.review.map((r,k)=>{const on=(lt[6]>>k)&1,txt=r[on?0:1];return `<li class="${on?'warn':'okk'}">${on?'●':'○'} ${esc(txt[0].toUpperCase()+txt.slice(1))}</li>`}).join(''):'<li>Waiting for the first trade…</li>';
   $('#bt-log').textContent=log.join('\n')||'Waiting for the first run to finish…';
  }
  function tick(){clearTimeout(timer);if(!run)return;timer=setTimeout(()=>{if(i>=N-1){reset(B.warmup)}else{i=Math.min(N-1,i+step);advance()}frame();if(i>=N-1){timer=setTimeout(tick,12000)}else tick()},70)}

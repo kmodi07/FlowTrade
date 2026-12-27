@@ -111,6 +111,20 @@ def treasury_10y() -> pd.Series:
     return pd.to_numeric(s, errors="coerce").dropna()
 
 
+def fred(series: str) -> pd.Series:
+    """Any daily or weekly series from the Federal Reserve's public data site."""
+    body = fetch(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={series}", f"fred_{series}.csv", 24)
+    s = pd.read_csv(pd.io.common.BytesIO(body), index_col=0, parse_dates=True).iloc[:, 0]
+    return pd.to_numeric(s, errors="coerce").dropna()
+
+
+def world() -> dict:
+    """News and economic background, each a dated series: newspaper-based policy uncertainty,
+    the yield curve, oil, the dollar, the Fed's target rate and the 10-year yield."""
+    return {"news": fred("USEPUINDXD"), "curve": fred("T10Y2Y"), "oil": fred("DCOILWTICO"), "dollar": fred("DTWEXBGS"),
+            "fed": pd.concat([fred("DFEDTAR"), fred("DFEDTARU")]), "y10": fred("DGS10")}
+
+
 def option_chain(ticker: str) -> dict | None:
     """Live option chain if the source offers it without a login; else None."""
     try:

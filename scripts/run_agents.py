@@ -86,6 +86,7 @@ def main():
             "trend": "uptrend" if f.vs_sma200 > 0 else "downtrend", "vs_sma200": float(f.vs_sma200), "rsi": float(f.rsi14 * 100),
             "strikes": row.param, "px_in": float(d.Close.loc[r.entry]), "px_out": float(d.Close.loc[r.expiry]), "ret": float(r.ret)})
     live["daytrade"] = daytrade.study(px["SPY"], sources.prices("%5EVIX").Close)
+    evolve.WORLD.update(sources.world())
     live["bot"] = evolve.build(px["SPY"], sources.prices("%5EVIX").Close)
     (ROOT / "ledger" / "agent_log.jsonl").write_text("".join(json.dumps(r) + "\n" for r in live["log"]))
 
