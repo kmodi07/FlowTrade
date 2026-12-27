@@ -18,8 +18,8 @@ import pandas as pd
 
 from . import evaluate, indicators
 
-FOCUS = ["AAPL", "MSFT", "NVDA", "AMZN", "GOOGL", "META", "TSLA", "SPY", "QQQ"]
-INDEX_FUNDS = {"SPY", "QQQ"}
+FOCUS = ["SPY"]      # the project trades one instrument
+INDEX_FUNDS = {"SPY"}
 DTE = 21                 # trading days to expiry, about 30 calendar days
 RATE = 0.03
 IV_MULT = 1.0            # multiplier on the implied-volatility estimate, for sensitivity runs

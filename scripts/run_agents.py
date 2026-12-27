@@ -11,7 +11,7 @@ sys.path.insert(0, str(ROOT))
 
 import pandas as pd  # noqa: E402
 
-from flowtrade import daytrade, desk, intel, ledger, paper, render, sources, spreads  # noqa: E402
+from flowtrade import daytrade, evolve, intel, ledger, paper, render, sources, spreads  # noqa: E402
 
 IV_CASES = {"cheap": 0.9, "base": 1.0, "dear": 1.15}
 
@@ -86,7 +86,7 @@ def main():
             "trend": "uptrend" if f.vs_sma200 > 0 else "downtrend", "vs_sma200": float(f.vs_sma200), "rsi": float(f.rsi14 * 100),
             "strikes": row.param, "px_in": float(d.Close.loc[r.entry]), "px_out": float(d.Close.loc[r.expiry]), "ret": float(r.ret)})
     live["daytrade"] = daytrade.study(px["SPY"], sources.prices("%5EVIX").Close)
-    live["desk"] = desk.build(px, vol_index, trials, kept, book)
+    live["bot"] = evolve.build(px["SPY"], sources.prices("%5EVIX").Close)
     (ROOT / "ledger" / "agent_log.jsonl").write_text("".join(json.dumps(r) + "\n" for r in live["log"]))
 
     eras = sorted(trials.era.unique())

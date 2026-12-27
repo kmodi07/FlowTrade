@@ -25,7 +25,7 @@ def load(path: pathlib.Path = BOOK) -> list[dict]:
 def update(ideas: list[dict], px: dict, path: pathlib.Path | None = BOOK) -> list[dict]:
     """Settle expired trades, then open one trade per new (stock, strategy) idea."""
     assert PAPER_ONLY
-    book = load(path) if path else []
+    book = [t for t in (load(path) if path else []) if t["ticker"] in px]   # trades in instruments no longer followed are dropped
     for t in book:
         df = px.get(t["ticker"])
         if t["status"] != "open" or df is None:

@@ -69,6 +69,16 @@ Result so far: 0 proven, 12 avoid. Every timing rule lost to holding.
 - Break-even needs full value on 86.7% of days; the test gives 82-88% depending on how same-day
   options are priced. Roughly break-even. Real 0DTE quotes decide it. The 3:25 PM entry is untested.
 
+## Phase 2j: SPY only, self-revising bot (done)
+- Focus list is now SPY alone; the paper account restarted. With one instrument there are only six
+  trials per monthly rule, so none can reach PROVEN (the committee rule is back to UNPROVEN).
+- `flowtrade/evolve.py`: the day-trade bot runs one quarter at a time; after a losing quarter it
+  fact-checks past days only and adopts the best single change (at most three filters). A copy that
+  never changes runs alongside. Result 1996-2026, "slightly dear" pricing: $100,000 -> $106,031
+  revising, $36,699 unchanged. Roughly break-even; real same-day quotes decide the pricing case.
+- Indicators from trading books added as candidates (two-day RSI, 200-day filter, three down days,
+  narrow-range day, turn of the month). Page restyled as a dark bot console.
+
 ## Phase 3: better evidence (next)
 - From 2027-01-05: pull real option chains after the open and reprice the open paper trades.
 - Real option quotes. The largest open weakness: collect daily chains going
