@@ -170,7 +170,7 @@ def spread_agent(log: Log, px: dict, trials: pd.DataFrame, book: dict, filings: 
             d = broker.order(t, "buy", 1, round(debit * 100, 2), s.id)
             n, wins = int(hist.n_trades.sum()), int(hist.n_winners.sum())
             ideas.append({
-                "ticker": t, "strategy": s.name, "side": s.side, "spot": s0, "long": k1, "short": k2,
+                "ticker": t, "strategy": s.name, "strategy_id": s.id, "opened": f"{df.index[-1]:%Y-%m-%d}", "side": s.side, "spot": s0, "long": k1, "short": k2,
                 "expiry": next_expiry(df.index[-1].date()).isoformat(), "iv": iv,
                 "debit": debit * 100, "max_profit": (width - debit) * 100,
                 "breakeven": k1 + debit if call else k1 - debit,
@@ -181,8 +181,11 @@ def spread_agent(log: Log, px: dict, trials: pd.DataFrame, book: dict, filings: 
             log.add("Spreads", t, f"{s.name}: {s.side.lower()} {k1:g}/{k2:g}, modelled cost ${debit * 100:,.0f} "
                                   f"for up to ${(width - debit) * 100:,.0f}. Past record on {t}: {wins}/{n} trades profitable, "
                                   f"{ideas[-1]['hist_ret']:+.1%} average.", "info")
-            log.add("Gate", t, f"{'ALLOWED' if d.allowed else 'BLOCKED'} {s.name}: {d.reason}",
-                    "good" if d.allowed else "bad")
+            if d.verdict == ledger.AVOID:
+                log.add("Gate", t, f"REFUSED {s.name}: {d.reason} No paper trade either.", "bad")
+            else:
+                log.add("Gate", t, f"{'APPROVED' if d.allowed else 'PAPER TRIAL ONLY'} {s.name}: {d.reason}",
+                        "good" if d.allowed else "warn")
     return ideas
 
 
@@ -196,7 +199,7 @@ def run(trials: pd.DataFrame, book: dict, now: dt.datetime | None = None, px: di
     fil = filings_agent(log, now.date())
     rates = rates_agent(log)
     ideas = spread_agent(log, px, trials, book, fil, vol_index or {})
-    return {"time": now.strftime("%Y-%m-%d %H:%M UTC"), "log": log.rows, "technicals": tech, "news": news,
+    return {"time": now.strftime("%Y-%m-%d %H:%M UTC"), "log": log.rows, "px": px, "technicals": tech, "news": news,
             "filings": fil, "rates": rates, "ideas": ideas,
             "last": {t: {"close": float(d.Close.iloc[-1]), "date": f"{d.index[-1]:%Y-%m-%d}",
                          "d1": float(d.Close.iloc[-1] / d.Close.iloc[-2] - 1)} for t, d in px.items()}}

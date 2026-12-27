@@ -84,6 +84,18 @@ ul{margin:8px 0 0;padding-left:20px}li{margin-bottom:6px;max-width:80ch}
 <p class="note">Costs are modelled, not quotes. Check the live option chain before relying on any number here. A warning mark means results are expected before expiry, which can gap the price.</p>
 </section>
 <section class="card">
+<h2>Paper trades (forward test)</h2>
+<p class="sub" id="papersub"></p>
+<div class="scroll"><table id="paper"></table></div>
+</section>
+<section class="card">
+<h2>Simulated trades, last twelve months</h2>
+<p class="sub" id="replaysub"></p>
+<div class="scroll"><table id="replaysum"></table></div>
+<div class="filters"><button id="replaymore">Show individual trades</button></div>
+<div class="scroll"><table id="replay" hidden></table></div>
+</section>
+<section class="card">
 <h2>How to read this, and what it does not show</h2>
 <ul id="snotes"></ul>
 </section>
@@ -272,9 +284,9 @@ function drawSpreads(){
  $('#top').textContent=`Last agent run ${L.time}. Prices through ${S.meta.data_end}. Focus list: ${S.tickers.join(', ')}.`;
  const best=[...S.rows].sort((a,b)=>b.avg_ret-a.avg_ret)[0];
  $('#slead').textContent=c.PROVEN?`${c.PROVEN} debit spread strategies have passed the test and are allowed to trade on paper.`
-  :`No debit spread strategy is proven yet. Bull call spreads show a small positive edge (best: ${best.name.toLowerCase()}, ${sp(best.avg_ret)} per trade), but it is not consistent across eras and it shrinks to ${sp(best.iv_ret.dear)} if options cost 15% more than modelled. The gate is blocking all of them.`;
+  :`No debit spread strategy is proven yet. Bull call spreads show a small positive edge (best: ${best.name.toLowerCase()}, ${sp(best.avg_ret)} per trade), but it is not consistent across eras and it shrinks to ${sp(best.iv_ret.dear)} if options cost 15% more than modelled. They trade on paper only until they pass.`;
  const ok=L.ideas.filter(i=>i.allowed).length;
- $('#stiles').innerHTML=[[c.PROVEN,'Proven: allowed to trade'],[c.UNPROVEN,'Unproven: blocked'],[c.AVOID,'Avoid: blocked'],[S.rows.reduce((a,r)=>a+r.n_trades,0).toLocaleString(),'Simulated spread trades'],[`${ok}/${L.ideas.length}`,'Today\'s ideas let through the gate']].map(t=>`<div class="tile"><b>${t[0]}</b><span>${t[1]}</span></div>`).join('');
+ $('#stiles').innerHTML=[[c.PROVEN,'Proven: allowed to trade'],[c.UNPROVEN,'Unproven: blocked'],[c.AVOID,'Avoid: blocked'],[S.rows.reduce((a,r)=>a+r.n_trades,0).toLocaleString(),'Simulated spread trades'],[L.paper.stats.open,'Paper trades open']].map(t=>`<div class="tile"><b>${t[0]}</b><span>${t[1]}</span></div>`).join('');
  const rows=[...S.rows].sort((a,b)=>b.avg_ret-a.avg_ret);
  $('#sledger').innerHTML=`<thead><tr><th>Strategy</th><th>Spread</th><th>Verdict</th><th>Trials won</th><th class="n">Eras won</th><th class="n">Index funds won</th><th class="n">Trades profitable</th><th class="n">Average return per trade</th><th class="n">If options cost 15% more</th></tr></thead><tbody>`+
  rows.map(r=>`<tr class="row ${r.id===ssel?'sel':''}" data-id="${r.id}" tabindex="0"><td><b>${r.name}</b></td><td>${r.side}</td><td>${chip(r.verdict)}</td>
@@ -288,16 +300,25 @@ function drawSpreads(){
  ${kv('Premiums 10% cheaper / as modelled / 15% dearer',`${sp(r.iv_ret.cheap)} / ${sp(r.iv_ret.base)} / ${sp(r.iv_ret.dear)}`)}</div>
  <div>${S.eras.map((e,i)=>r.era_win[i]==null?'':kv(`Era ${e}`,`won ${Math.round(r.era_win[i]*r.era_n[i])} of ${r.era_n[i]} stocks`)).join('')}</div></div>
  <p class="note">Average return per trade by stock: ${Object.entries(r.by_ticker).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`${k} ${sp(v)}`).join(', ')}. Strikes chosen most often (long / short, from the share price): ${Object.entries(r.params).map(([k,v])=>`${k} (${v})`).join('; ')}.</p>`;
- $('#ideasub').textContent=`${L.ideas.length} spreads meet their entry rule at the latest close. The gate allowed ${ok}.`;
+ $('#ideasub').textContent=`${L.ideas.length} spreads meet their entry rule at the latest close. ${ok} are approved. Unproven ones are opened as paper trials only; avoid-list ones are refused outright.`;
+ const P=L.paper,ps=P.stats;
+ $('#papersub').textContent=`${ps.open} open, ${ps.settled} settled`+(ps.settled?`: ${ps.wins} profitable, net ${money(ps.pnl)}.`:'. The first trades settle at their expiry; results appear here as they do.')+` Simulated premium at risk: ${money(ps.at_risk)}. No order is sent to any broker.`;
+ $('#paper').innerHTML='<thead><tr><th>Opened</th><th>Stock</th><th>Strategy</th><th>Spread</th><th>Expiry</th><th class="n">Cost</th><th class="n">Max profit</th><th>Priced from</th><th>Status</th><th class="n">Result</th></tr></thead><tbody>'+P.trades.map(t=>`<tr><td>${t.opened}</td><td><b>${t.ticker}</b></td><td>${t.strategy}</td><td>${t.side} ${t.long}/${t.short}</td><td>${t.expiry}</td><td class="n">${money(t.debit)}</td><td class="n">${money(t.max_profit)}</td><td>${t.priced==='modelled'?'Model':'Real quote'}</td><td>${t.status==='open'?'Open':'Settled'}</td><td class="n">${t.status==='open'?'—':`${money(t.pnl)} (${sp(t.ret)})`}</td></tr>`).join('')+'</tbody>';
+ const R=L.replay;
+ $('#replaysub').textContent=`What each strategy would have done since ${R.since}, with modelled premiums. Returns are profit or loss as a share of the premium paid.`;
+ $('#replaysum').innerHTML='<thead><tr><th>Strategy</th><th>Verdict</th><th class="n">Trades</th><th class="n">Profitable</th><th class="n">Average</th><th class="n">Best</th><th class="n">Worst</th></tr></thead><tbody>'+[...R.by_strategy].sort((a,b)=>b.avg-a.avg).map(r=>`<tr><td><b>${r.name}</b></td><td>${chip(r.verdict)}</td><td class="n">${r.n}</td><td class="n">${r.wins} (${pct(r.wins/r.n)})</td><td class="n"><b>${sp(r.avg)}</b></td><td class="n">${sp(r.best)}</td><td class="n">${sp(r.worst)}</td></tr>`).join('')+'</tbody>';
+ $('#replay').innerHTML='<thead><tr><th>Opened</th><th>Expired</th><th>Stock</th><th>Strategy</th><th class="n">Result</th></tr></thead><tbody>'+R.trades.map(t=>`<tr><td>${t.entry}</td><td>${t.expiry}</td><td><b>${t.ticker}</b></td><td>${t.strategy}</td><td class="n">${sp(t.ret)}</td></tr>`).join('')+'</tbody>';
+ $('#replaymore').onclick=()=>{const h=$('#replay').hidden=!$('#replay').hidden;$('#replaymore').textContent=h?'Show individual trades':'Hide individual trades'};
  $('#ideas').innerHTML='<thead><tr><th>Stock</th><th>Strategy</th><th>Spread</th><th>Expiry</th><th class="n">Modelled cost</th><th class="n">Max profit</th><th class="n">Breakeven</th><th class="n">Past trades profitable</th><th class="n">Past average</th><th>Gate</th></tr></thead><tbody>'+
- L.ideas.map(i=>`<tr><td><b>${i.ticker}</b> <span style="color:var(--text2)">${i.spot.toFixed(2)}</span></td><td>${i.strategy}${i.earnings_risk?' <span title="Results expected before expiry">⚠ results due</span>':''}</td><td>${i.side} ${i.long}/${i.short}</td><td>${i.expiry}</td><td class="n">${money(i.debit)}</td><td class="n">${money(i.max_profit)}</td><td class="n">${i.breakeven.toFixed(2)}</td><td class="n">${pct(i.hist_hit)} <span style="color:var(--text2)">of ${i.hist_trades}</span></td><td class="n">${sp(i.hist_ret)}</td><td>${chip(i.verdict)} ${i.allowed?'Allowed':'Blocked'}</td></tr>`).join('')+'</tbody>';
+ L.ideas.map(i=>`<tr><td><b>${i.ticker}</b> <span style="color:var(--text2)">${i.spot.toFixed(2)}</span></td><td>${i.strategy}${i.earnings_risk?' <span title="Results expected before expiry">⚠ results due</span>':''}</td><td>${i.side} ${i.long}/${i.short}</td><td>${i.expiry}</td><td class="n">${money(i.debit)}</td><td class="n">${money(i.max_profit)}</td><td class="n">${i.breakeven.toFixed(2)}</td><td class="n">${pct(i.hist_hit)} <span style="color:var(--text2)">of ${i.hist_trades}</span></td><td class="n">${sp(i.hist_ret)}</td><td>${chip(i.verdict)} ${i.allowed?'Approved':i.verdict==='AVOID'?'Refused':'Paper trial'}</td></tr>`).join('')+'</tbody>';
  $('#snotes').innerHTML=[
  `<b>Option prices are modelled.</b> ${esc(S.meta.pricing)} No free source carries historical option quotes, so real fills will differ. The ledger shows how the result changes if options cost 15% more.`,
  `<b>Costs.</b> ${pct(S.meta.entry_slip)} of the premium is lost to the bid-ask spread on entry and ${pct(S.meta.exit_slip)} of the payoff on exit. Spreads last ${S.meta.days_to_expiry} trading days and are held to expiry.`,
  `<b>Hindsight in the stock list.</b> The seven single stocks are today's giants. A strategy must also win on SPY and QQQ in at least two thirds of trials to be marked proven.`,
  `<b>Verdict rule.</b> ${esc(D.meta.rule)}`,
  `<b>What a debit spread risks.</b> The whole premium. About half of all simulated trades lost money; the edge, where there is one, comes from winners being larger than losers.`,
- `<b>Paper only.</b> Nothing here places an order. This is research, not investment advice.`].map(t=>`<li>${t}</li>`).join('');
+ `<b>Paper only.</b> Nothing here places an order. Moving to real money is a separate decision for the account owner; no strategy switches itself on. This is research, not investment advice.`,
+ `<b>No strategy can reach a 99.999% win rate.</b> About half of debit spread trades lose by design. The realistic test is a positive average result that holds up across eras, on real quotes, and in forward paper trading.`].map(t=>`<li>${t}</li>`).join('');
 }
 function drawAgents(){
  const names=['All',...new Set(L.log.map(r=>r.agent))];

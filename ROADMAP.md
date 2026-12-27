@@ -23,7 +23,15 @@ Result so far: 0 proven, 12 avoid. Every timing rule lost to holding.
 - Technical direction forecast tested: accuracy equals the base rate, so it is not used
 - Notes on Autopilot and Alinea in `docs/RESEARCH.md`
 
+## Phase 2c: forward paper book (done)
+- `ledger/paper_trades.jsonl`: unproven spreads are opened as paper trials and settled at expiry;
+  avoid-list spreads are never opened. First 12 trades opened 2026-12-24, expiring 2027-01-22.
+- Robinhood connector attached. Read-only use only: quotes, chains, history. No order tool is called.
+- Real money: an owner decision, never automatic. A 99.999% win rate is not attainable for debit
+  spreads; the working bar is PROVEN on real quotes plus a profitable forward paper record.
+
 ## Phase 3: better evidence (next)
+- From 2027-01-05: pull real option chains after the open and reprice the open paper trades.
 - Real option quotes. The largest open weakness: collect daily chains going
   forward (Robinhood connection or another source) and score ideas against them.
 - Forward log: record every spread idea and score it at expiry.

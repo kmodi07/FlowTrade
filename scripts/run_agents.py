@@ -9,7 +9,9 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from flowtrade import intel, ledger, render, sources, spreads  # noqa: E402
+import pandas as pd  # noqa: E402
+
+from flowtrade import intel, ledger, paper, render, sources, spreads  # noqa: E402
 
 IV_CASES = {"cheap": 0.9, "base": 1.0, "dear": 1.15}
 
@@ -19,8 +21,9 @@ def main():
     for t in spreads.FOCUS:
         px[t] = sources.prices(t)
     vol_index = sources.vol_indices()
-    runs = {k: spreads.run(px, m, vol_index)[0] for k, m in IV_CASES.items()}
-    trials = runs["base"]
+    full = {k: spreads.run(px, m, vol_index) for k, m in IV_CASES.items()}
+    runs = {k: v[0] for k, v in full.items()}
+    trials, kept = full["base"]
     book = ledger.build(trials)
     for sid, v in book.items():   # extra guard against hindsight stock picks
         idx = trials[(trials.strategy == sid) & trials.ticker.isin(spreads.INDEX_FUNDS)]
@@ -39,6 +42,23 @@ def main():
     trials.drop(columns="leg").round(6).to_csv(ROOT / "ledger" / "spread_trials.csv", index=False)
 
     live = intel.run(trials, stored["strategies"], px=None, vol_index=vol_index)
+    live.pop("px")
+    book_trades = paper.update(live["ideas"], px)
+    live["paper"] = {"trades": book_trades[::-1][:200], "stats": paper.stats(book_trades)}
+
+    # The last twelve months of simulated trades, for review.
+    since = max(d.index[-1] for d in px.values()) - pd.Timedelta(days=365)
+    recent = pd.concat([v.assign(strategy=k[0], ticker=k[1]) for k, v in kept.items()])
+    recent = recent[recent.entry >= since].sort_values("entry", ascending=False)
+    names = {s.id: s.name for s in spreads.SPREADS}
+    live["replay"] = {
+        "since": f"{since:%Y-%m-%d}",
+        "by_strategy": [{"id": k, "name": names[k], "verdict": book[k]["verdict"], "n": int(len(g)),
+                         "wins": int((g.ret > 0).sum()), "avg": float(g.ret.mean()),
+                         "best": float(g.ret.max()), "worst": float(g.ret.min())}
+                        for k, g in recent.groupby("strategy")],
+        "trades": [{"entry": f"{r.entry:%Y-%m-%d}", "expiry": f"{r.expiry:%Y-%m-%d}", "ticker": r.ticker,
+                    "strategy": names[r.strategy], "ret": float(r.ret)} for r in recent.head(150).itertuples()]}
     (ROOT / "ledger" / "agent_log.jsonl").write_text("".join(json.dumps(r) + "\n" for r in live["log"]))
 
     eras = sorted(trials.era.unique())

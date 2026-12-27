@@ -144,3 +144,24 @@ def test_sentiment_and_expiry():
     import datetime as dt
     e = intel.next_expiry(dt.date(2026, 12, 24))
     assert e.weekday() == 4 and (e - dt.date(2026, 12, 24)).days >= 28
+
+
+def test_paper_book_opens_once_and_settles():
+    from flowtrade import paper
+    idx = pd.bdate_range("2026-12-01", periods=40)
+    px = {"X": pd.DataFrame({"Close": np.linspace(100, 120, 40)}, index=idx)}
+    idea = {"ticker": "X", "strategy_id": "s", "strategy": "S", "side": "Bull call", "spot": 100.0, "long": 100,
+            "short": 105, "expiry": idx[25].strftime("%Y-%m-%d"), "debit": 200.0, "max_profit": 300.0,
+            "opened": "2026-12-01", "verdict": "UNPROVEN", "earnings_risk": False}
+    early = {"X": px["X"].iloc[:10]}
+    book = paper.update([idea, {**idea, "strategy_id": "bad", "verdict": "AVOID"}], early, path=None)
+    assert len(book) == 1 and book[0]["status"] == "open"      # avoid-list idea is never opened
+    assert paper.stats(book)["at_risk"] == 200.0
+    t = dict(book[0])
+    # settle by hand against later prices
+    import json, tempfile, pathlib
+    f = pathlib.Path(tempfile.mkdtemp()) / "b.jsonl"
+    f.write_text(json.dumps(t) + "\n")
+    book = paper.update([], px, path=f)
+    assert book[0]["status"] == "settled" and book[0]["payoff"] == pytest.approx(500 * 0.98)
+    assert book[0]["pnl"] == pytest.approx(290.0)
