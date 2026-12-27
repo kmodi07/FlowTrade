@@ -228,3 +228,11 @@ def test_same_day_spread_pricing_and_payoff():
     assert ((t.sold >= 0) & (t.sold <= dt.SELL_CAP)).all() and (t.ret >= -1).all()
     t2 = dt.trades(df.iloc[:500], vix.iloc[:500], 1.0)       # no look-ahead: earlier days unchanged
     pd.testing.assert_frame_equal(t[t.day <= t2.day.max()].reset_index(drop=True), t2.reset_index(drop=True))
+
+
+def test_library_signals_do_not_look_ahead():
+    from flowtrade import library
+    df = fake_prices(700)
+    for les in library.LESSONS:
+        full, part = les["fn"](df), les["fn"](df.iloc[:600])
+        assert (full.iloc[300:600].fillna(False).astype(bool) == part.iloc[300:600].fillna(False).astype(bool)).all(), les["id"]

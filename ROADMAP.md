@@ -86,6 +86,11 @@ Result so far: 0 proven, 12 avoid. Every timing rule lost to holding.
 - Not available for the past: actual headlines and social posts. The GDELT news archive was allowed
   but refused connections. Headlines are logged from now on so a real archive builds up.
 
+## Phase 2l: technical-analysis curriculum and learning loop (running)
+- `flowtrade/library.py`: 24 methods from the standard books coded and tested; 30 more queued.
+  Results in `ledger/curriculum.json` and the Learning tab.
+- A scheduled run each weekday evening codes the next three queued methods and re-tests.
+
 ## Phase 3: better evidence (next)
 - From 2027-01-05: pull real option chains after the open and reprice the open paper trades.
 - Real option quotes. The largest open weakness: collect daily chains going

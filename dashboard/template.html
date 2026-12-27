@@ -139,6 +139,19 @@ ul{margin:8px 0 0;padding-left:20px}li{margin-bottom:6px;max-width:80ch}
 </section>
 </div>
 
+<div data-tab="learn">
+<section class="card">
+<h2>Technical-analysis curriculum <span class="tag" id="lb-count"></span></h2>
+<p class="sub" id="lb-sub"></p>
+<div class="scroll"><table id="lb-table"></table></div>
+</section>
+<section class="card">
+<h2>Still to learn</h2>
+<p class="sub">Methods not yet coded. The learning loop takes the next few each weekday evening, codes them, tests them and moves them to the table above.</p>
+<div class="scroll"><table id="lb-queue"></table></div>
+</section>
+</div>
+
 <div data-tab="day">
 <section class="card">
 <h2>SPY same-day spreads <span class="tag">Your strategy, tested</span></h2>
@@ -381,7 +394,7 @@ render();
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const sp=x=>(x>=0?'+':'')+(x*100).toFixed(1)+'%';
 let tab='bot', ssel=null, agentFilter='All';
-const TABS=[['bot','Bot'],['day','Strategy tests'],['spreads','Monthly spreads'],['pipeline','Today'],['agents','Agents'],['intel','Market intel']];
+const TABS=[['bot','Bot'],['learn','Learning'],['day','Strategy tests'],['spreads','Monthly spreads'],['pipeline','Today'],['agents','Agents'],['intel','Market intel']];
 function drawTabs(){
  $('#tabs').innerHTML=TABS.map(t=>`<button data-t="${t[0]}" aria-pressed="${tab===t[0]}">${t[1]}</button>`).join('');
  document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;drawTabs();if(tab==='rules')render()});
@@ -498,6 +511,14 @@ function drawBot(){
  $('#bt-ind').innerHTML='<thead><tr><th>Indicator</th><th class="n">First half: true</th><th class="n">false</th><th class="n">Second half: true</th><th class="n">false</th><th>Holds up?</th></tr></thead><tbody>'+B.indicators.map(r=>`<tr><td>${r.yes[0].toUpperCase()+r.yes.slice(1)}</td><td class="n">${sp(r.h1_yes)}</td><td class="n">${sp(r.h1_no)}</td><td class="n">${sp(r.h2_yes)}</td><td class="n">${sp(r.h2_no)}</td><td>${r.stable?`<span class="tone good"></span>Yes, by ${(r.edge*100).toFixed(1)} points`:'<span class="tone bad"></span>No'}</td></tr>`).join('')+'</tbody>';
  $('#bt-gens').innerHTML='<thead><tr><th>#</th><th>Adopted</th><th>Why it changed</th><th class="n">Trades after</th><th class="n">Won</th><th class="n">Average per trade</th><th class="n">Profit or loss</th></tr></thead><tbody>'+B.gens.map(g=>`<tr><td>${g.gen}</td><td>${B.days[Math.max(g.day,B.warmup)]}</td><td style="max-width:520px">${esc(g.reason)}</td><td class="n">${g.n}</td><td class="n">${g.wins}</td><td class="n">${g.avg===null?'':`<span class="tone ${g.avg>=0?'good':'bad'}"></span>${sp(g.avg)}`}</td><td class="n ${g.pnl>=0?'up':'dn'}">${sgn(g.pnl)}</td></tr>`).join('')+'</tbody>';
 }
+/* ---------- curriculum ---------- */
+function drawLearn(){
+ const Y=L.library;if(!Y)return;const f=v=>v===null?'':sp(v),tone={helps:'good',warns:'bad'};
+ $('#lb-count').textContent=`${Y.tested.length} tested · ${Y.queue.length} queued`;
+ $('#lb-sub').textContent=`Each method is written as a rule, read at the close and applied to the next day's SPY same-day trade, ${Y.first_day} to ${Y.last_day}. The plain trade averaged ${sp(Y.base)} per trade. "Helps" means days with the signal on beat days with it off in both halves of history; "warns" means they were worse in both. This is knowledge of how each method is defined plus a test of it, not a reading of the books themselves.`;
+ $('#lb-table').innerHTML='<thead><tr><th>Method</th><th>Source</th><th>How it is read</th><th class="n">Days on</th><th class="n">First half: on</th><th class="n">off</th><th class="n">Second half: on</th><th class="n">off</th><th>Result</th></tr></thead><tbody>'+Y.tested.map(r=>`<tr><td><b>${esc(r.name)}</b></td><td>${esc(r.book)}</td><td style="max-width:260px">${esc(r.how)}</td><td class="n">${r.days_on.toLocaleString()}</td><td class="n">${f(r.h1_on)}</td><td class="n">${f(r.h1_off)}</td><td class="n">${f(r.h2_on)}</td><td class="n">${f(r.h2_off)}</td><td><span class="tone ${tone[r.verdict]||''}"></span>${r.verdict[0].toUpperCase()+r.verdict.slice(1)}${r.edge?` by ${(r.edge*100).toFixed(1)} points`:''}</td></tr>`).join('')+'</tbody>';
+ $('#lb-queue').innerHTML='<thead><tr><th>Method</th><th>Source</th></tr></thead><tbody>'+Y.queue.map(r=>`<tr><td>${esc(r.name)}</td><td>${esc(r.book)}</td></tr>`).join('')+'</tbody>';
+}
 /* ---------- SPY day trades ---------- */
 let dtCase='fair';
 function drawDay(){
@@ -561,7 +582,7 @@ function drawPipeline(){
  playPipeline(matchMedia('(prefers-reduced-motion:reduce)').matches);
  if(http)setInterval(()=>fetch('live.json',{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j.time!==L.time)location.reload()}).catch(()=>{}),30000);
 }
-if(L){drawTabs();drawBot();drawDay();drawBalance();drawPipeline();drawSpreads();drawAgents();drawIntel()}else{tab='rules';document.querySelectorAll('[data-tab]').forEach(d=>d.hidden=d.dataset.tab!=='rules')}
+if(L){drawTabs();drawBot();drawLearn();drawDay();drawBalance();drawPipeline();drawSpreads();drawAgents();drawIntel()}else{tab='rules';document.querySelectorAll('[data-tab]').forEach(d=>d.hidden=d.dataset.tab!=='rules')}
 
 
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change',render);
