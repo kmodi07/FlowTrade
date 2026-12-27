@@ -166,3 +166,20 @@ def test_paper_book_opens_once_and_settles():
     book = paper.update([], px, path=f)
     assert book[0]["status"] == "settled" and book[0]["payoff"] == pytest.approx(500 * 0.98)
     assert book[0]["pnl"] == pytest.approx(290.0)
+
+
+def test_account_balance_adds_up():
+    from flowtrade import paper
+    idx = pd.bdate_range("2026-11-02", periods=300)
+    px = {"X": fake_prices(300).set_axis(idx)}
+    s = float(px["X"].Close.iloc[-1])
+    exp = (idx[-1] + pd.Timedelta(days=21)).strftime("%Y-%m-%d")
+    book = [{"ticker": "X", "side": "Bull call", "long": round(s), "short": round(s) + 5, "expiry": exp,
+             "debit": 200.0, "status": "open"},
+            {"ticker": "X", "side": "Bull call", "long": 1, "short": 2, "expiry": "2026-12-01", "debit": 300.0,
+             "status": "settled", "payoff": 450.0, "pnl": 150.0}]
+    a = paper.account(book, px, start=10_000)
+    assert a["cash"] == pytest.approx(10_000 - 200 - 300 + 450)
+    assert a["equity"] == pytest.approx(a["cash"] + a["open_value"])
+    assert 0 <= a["open_value"] <= 500 and a["realised"] == 150.0
+    assert a["change"] == pytest.approx(a["realised"] + a["unrealised"])

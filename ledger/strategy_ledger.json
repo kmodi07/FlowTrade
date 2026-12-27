@@ -184,7 +184,7 @@
       "eras_won": 1,
       "index_trials": 9,
       "index_wins": 4,
-      "median_ret": -0.19196303748503296,
+      "median_ret": -0.19196348062097474,
       "p_adj": 0.3116020650486462,
       "reasons": [
         "The median trial lost money after costs."
@@ -200,7 +200,7 @@
       "eras_won": 2,
       "index_trials": 9,
       "index_wins": 6,
-      "median_ret": 0.04386243147921999,
+      "median_ret": 0.04386242461243347,
       "p_adj": 1.0,
       "reasons": [
         "Win rate is not significant after correcting for the number of strategies and variants tried.",
@@ -217,7 +217,7 @@
       "eras_won": 4,
       "index_trials": 9,
       "index_wins": 7,
-      "median_ret": 0.06218824878228157,
+      "median_ret": 0.06218598843978109,
       "p_adj": 0.070488219789695,
       "reasons": [
         "Win rate is not significant after correcting for the number of strategies and variants tried.",
@@ -234,7 +234,7 @@
       "eras_won": 4,
       "index_trials": 9,
       "index_wins": 7,
-      "median_ret": 0.04079960375730673,
+      "median_ret": 0.040799299178046824,
       "p_adj": 1.0,
       "reasons": [
         "Win rate is not significant after correcting for the number of strategies and variants tried.",
@@ -251,7 +251,7 @@
       "eras_won": 4,
       "index_trials": 9,
       "index_wins": 9,
-      "median_ret": 0.04170763527614479,
+      "median_ret": 0.04170826765476578,
       "p_adj": 0.070488219789695,
       "reasons": [
         "Win rate is not significant after correcting for the number of strategies and variants tried.",
@@ -268,7 +268,7 @@
       "eras_won": 5,
       "index_trials": 9,
       "index_wins": 9,
-      "median_ret": 0.0635033017448222,
+      "median_ret": 0.06350412144142784,
       "p_adj": 0.107421875,
       "reasons": [
         "Win rate is not significant after correcting for the number of strategies and variants tried."
@@ -284,7 +284,7 @@
       "eras_won": 3,
       "index_trials": 9,
       "index_wins": 6,
-      "median_ret": 0.027995908425652,
+      "median_ret": 0.027996137809060767,
       "p_adj": 1.0,
       "reasons": [
         "Win rate is not significant after correcting for the number of strategies and variants tried.",
@@ -301,7 +301,7 @@
       "eras_won": 4,
       "index_trials": 9,
       "index_wins": 6,
-      "median_ret": 0.08455538426739465,
+      "median_ret": 0.08455553852087326,
       "p_adj": 1.0,
       "reasons": [
         "Win rate is not significant after correcting for the number of strategies and variants tried.",

@@ -44,7 +44,10 @@ def main():
     live = intel.run(trials, stored["strategies"], px=None, vol_index=vol_index)
     live.pop("px")
     book_trades = paper.update(live["ideas"], px)
-    live["paper"] = {"trades": book_trades[::-1][:200], "stats": paper.stats(book_trades)}
+    acct = paper.account(book_trades, px, vol_index)
+    acct["prices_asof"] = max(d.attrs.get("asof", "") for d in px.values())
+    acct["history"] = paper.record(acct, live["time"])
+    live["paper"] = {"trades": book_trades[::-1][:200], "stats": paper.stats(book_trades), "account": acct}
     stamp = live["log"][-1]["time"]
     today = max(t["opened"] for t in book_trades) if book_trades else ""
     for t in book_trades:

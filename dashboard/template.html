@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FlowTrade: strategy evidence ledger</title>
+<title>FlowTrade</title>
+<meta name="claude:search" content="FlowTrade is a paper-trading research dashboard for debit spreads on a short list of US stocks and index funds. It shows research agents gathering prices, chart signals, headlines and filings, the simulated trades they open, a running account balance, and a ledger marking each strategy as proven, unproven or avoid. No real orders are placed.">
 <style>
 :root{color-scheme:light;--bg:#f6f6f4;--surface:#fff;--line:#e3e3e0;--text:#191919;--text2:#666;
 --s1:#257de0;--s2:#f47230;--s3:#00b894;--good:#0aac23;--crit:#dc3c3d;--mid:#efefef;--pos:#257de0;--neg:#ec4647;--chip:#f0f0ee}
@@ -22,6 +23,7 @@ h2{font-size:18px;margin:0 0 4px}
 .tile{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
 .tile b{display:block;font-size:28px;line-height:1.15;font-variant-numeric:tabular-nums}
 .tile span{color:var(--text2);font-size:13px}
+.tile.big b{font-size:24px}.tile .delta{display:block;font-size:14px;font-weight:600;color:var(--text)}
 table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
 th{font-size:12px;font-weight:600;color:var(--text2);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
 td{padding:8px;border-bottom:1px solid var(--line);vertical-align:middle}
@@ -78,6 +80,7 @@ ul{margin:8px 0 0;padding-left:20px}li{margin-bottom:6px;max-width:80ch}
 <main>
 <h1>FlowTrade <span class="tag">Paper trading only</span></h1>
 <p class="sub" id="top"></p>
+<div class="tiles" id="balance"></div>
 <nav class="filters" id="tabs"></nav>
 
 <div data-tab="pipeline">
@@ -87,6 +90,11 @@ ul{margin:8px 0 0;padding-left:20px}li{margin-bottom:6px;max-width:80ch}
 <div class="lane" id="lane"></div>
 <div class="feed" id="feed" aria-live="polite"></div>
 <div class="filters"><button id="replaybtn">Replay this run</button></div>
+</section>
+<section class="card">
+<h2>Paper account balance</h2>
+<p class="sub" id="balsub"></p>
+<svg id="balchart" viewBox="0 0 960 240" role="img" aria-label="Paper account balance over time"></svg>
 </section>
 <section class="card">
 <h2>From evidence to trade, stock by stock</h2>
@@ -336,7 +344,7 @@ function drawSpreads(){
  $('#ideasub').textContent=`${L.ideas.length} spreads meet their entry rule at the latest close. ${ok} are approved. Unproven ones are opened as paper trials only; avoid-list ones are refused outright.`;
  const P=L.paper,ps=P.stats;
  $('#papersub').textContent=`${ps.open} open, ${ps.settled} settled`+(ps.settled?`: ${ps.wins} profitable, net ${money(ps.pnl)}.`:'. The first trades settle at their expiry; results appear here as they do.')+` Simulated premium at risk: ${money(ps.at_risk)}. No order is sent to any broker.`;
- $('#paper').innerHTML='<thead><tr><th>Opened</th><th>Stock</th><th>Strategy</th><th>Spread</th><th>Expiry</th><th class="n">Cost</th><th class="n">Max profit</th><th>Priced from</th><th>Status</th><th class="n">Result</th></tr></thead><tbody>'+P.trades.map(t=>`<tr><td>${t.opened}</td><td><b>${t.ticker}</b></td><td>${t.strategy}</td><td>${t.side} ${t.long}/${t.short}</td><td>${t.expiry}</td><td class="n">${money(t.debit)}</td><td class="n">${money(t.max_profit)}</td><td>${t.priced==='modelled'?'Model':'Real quote'}</td><td>${t.status==='open'?'Open':'Settled'}</td><td class="n">${t.status==='open'?'—':`${money(t.pnl)} (${sp(t.ret)})`}</td></tr>`).join('')+'</tbody>';
+ $('#paper').innerHTML='<thead><tr><th>Opened</th><th>Stock</th><th>Strategy</th><th>Spread</th><th>Expiry</th><th class="n">Cost</th><th class="n">Max profit</th><th>Priced from</th><th>Status</th><th class="n">Value now</th><th class="n">Profit or loss</th></tr></thead><tbody>'+P.trades.map(t=>`<tr><td>${t.opened}</td><td><b>${t.ticker}</b></td><td>${t.strategy}</td><td>${t.side} ${t.long}/${t.short}</td><td>${t.expiry}</td><td class="n">${money(t.debit)}</td><td class="n">${money(t.max_profit)}</td><td>${t.priced==='modelled'?'Model':'Real quote'}</td><td>${t.status==='open'?'Open':'Settled'}</td><td class="n">${t.status==='open'?money(t.value):money(t.payoff)}</td><td class="n"><span class="tone ${(t.status==='open'?t.unrealised:t.pnl)>0?'good':'bad'}"></span>${t.status==='open'?(t.unrealised<0?'-':'+')+money(Math.abs(t.unrealised)):(t.pnl<0?'-':'+')+money(Math.abs(t.pnl))}</td></tr>`).join('')+'</tbody>';
  const R=L.replay;
  $('#replaysub').textContent=`What each strategy would have done since ${R.since}, with modelled premiums. Returns are profit or loss as a share of the premium paid.`;
  $('#replaysum').innerHTML='<thead><tr><th>Strategy</th><th>Verdict</th><th class="n">Trades</th><th class="n">Profitable</th><th class="n">Average</th><th class="n">Best</th><th class="n">Worst</th></tr></thead><tbody>'+[...R.by_strategy].sort((a,b)=>b.avg-a.avg).map(r=>`<tr><td><b>${r.name}</b></td><td>${chip(r.verdict)}</td><td class="n">${r.n}</td><td class="n">${r.wins} (${pct(r.wins/r.n)})</td><td class="n"><b>${sp(r.avg)}</b></td><td class="n">${sp(r.best)}</td><td class="n">${sp(r.worst)}</td></tr>`).join('')+'</tbody>';
@@ -370,10 +378,27 @@ function drawIntel(){
  $('#ratesub').textContent=(L.rates.y10?`10-year Treasury yield ${L.rates.y10.toFixed(2)}% (${L.rates.date}). `:'')+'Source: BBC Business. Tone is a simple word count, not a forecast.';
  $('#market').innerHTML='<tbody>'+L.news.market.map(i=>`<tr><td style="white-space:nowrap;color:var(--text2)">${i.time}</td><td><a href="${esc(i.link)}" target="_blank" rel="noopener">${esc(i.title)}</a></td></tr>`).join('')+'</tbody>';
 }
+/* ---------- balance ---------- */
+function drawBalance(){
+ const A=L.paper.account,up=A.change>=0,m2=x=>(x<0?'-':'')+'$'+Math.abs(x).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+ $('#balance').innerHTML=`<div class="tile big"><b>${m2(A.start)}</b><span>Starting balance (paper)</span></div>
+ <div class="tile big"><b>${m2(A.equity)}</b><span>Current balance</span><span class="delta"><span class="tone ${up?'good':'bad'}"></span>${up?'▲ up':'▼ down'} ${m2(Math.abs(A.change))} (${sp(A.change_pct)})</span></div>
+ <div class="tile"><b>${m2(A.cash)}</b><span>Cash</span></div>
+ <div class="tile"><b>${m2(A.open_value)}</b><span>Value of ${L.paper.stats.open} open spreads</span></div>
+ <div class="tile"><b>${m2(A.realised)}</b><span>Profit or loss on ${L.paper.stats.settled} finished trades</span></div>`;
+ const H=A.history,svg=$('#balchart'),W=960,Hh=240,m={l:80,r:150,t:16,b:28};
+ $('#balsub').textContent=`Prices as of ${A.prices_asof}. Open spreads are valued with the pricing model at the latest share price, so the balance moves whenever the agents run. A new spread starts slightly down because of the entry cost.`;
+ const v=H.map(h=>h.equity),lo=Math.min(...v,A.start)*0.998,hi=Math.max(...v,A.start)*1.002,x=i=>m.l+(H.length>1?i/(H.length-1):0)*(W-m.l-m.r),y=q=>m.t+(hi-q)/(hi-lo)*(Hh-m.t-m.b);
+ let h=`<line class="grid" x1="${m.l}" x2="${W-m.r}" y1="${y(A.start)}" y2="${y(A.start)}" stroke-dasharray="4 4"/><text x="${m.l-8}" y="${y(A.start)+4}" text-anchor="end">${money(A.start)}</text>`;
+ h+=`<path d="${v.map((q,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(q).toFixed(1)).join('')}" fill="none" stroke="var(--s1)" stroke-width="2"/>`;
+ v.forEach((q,i)=>{h+=`<circle cx="${x(i)}" cy="${y(q)}" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>${H[i].time}: ${m2(q)}</title></circle>`});
+ h+=`<text class="lab" x="${x(v.length-1)+10}" y="${y(v[v.length-1])+4}">${m2(v[v.length-1])}</text><text x="${m.l}" y="${Hh-8}">${H[0].time==='start'?'Start':H[0].time}</text><text x="${W-m.r}" y="${Hh-8}" text-anchor="end">${H[H.length-1].time}</text>`;
+ svg.innerHTML=h;
+}
 /* ---------- live pipeline ---------- */
 const AGENTS=['Prices','Technicals','News','Filings','Rates','Spreads','Gate','Paper book'];
 const JOB={Prices:'Loads prices',Technicals:'Reads the chart',News:'Scores headlines',Filings:'Checks SEC filings',Rates:'Tracks interest rates',Spreads:'Applies entry rules',Gate:'Checks the ledger','Paper book':'Records trades'};
-let timer=null;
+let timer=null,again=null;
 function pipeState(upto){
  const seen=L.log.slice(0,upto),cur=seen.length?seen[seen.length-1].agent:null,done=new Set(seen.map(r=>r.agent));
  const finished=upto>=L.log.length;
@@ -393,20 +418,20 @@ function pipeState(upto){
   (finished?(set.length?`<td>${set.filter(x=>x.pnl>0).length} of ${set.length} profitable<small>net ${money(set.reduce((a,x)=>a+x.pnl,0))}</small></td>`:open.length?`<td>Pending<small>settles ${open[0].expiry}</small></td>`:'<td>—</td>'):w)+'</tr>'}).join('')+'</tbody>';
 }
 function playPipeline(instant){
- clearInterval(timer);let i=instant?L.log.length:0;pipeState(i);
+ clearInterval(timer);clearTimeout(again);let i=instant?L.log.length:0;pipeState(i);
  if(instant)return;
- timer=setInterval(()=>{i++;pipeState(i);if(i>=L.log.length)clearInterval(timer)},140);
+ timer=setInterval(()=>{i++;pipeState(i);if(i>=L.log.length){clearInterval(timer);again=setTimeout(()=>playPipeline(false),25000)}},140);
 }
 function drawPipeline(){
  const http=location.protocol.startsWith('http');
- $('#livetag').textContent=http?'Live: checks for a new run every 30 seconds':'Snapshot';
- $('#pipesub').textContent=`Run of ${L.time}: ${AGENTS.length} agents, ${L.log.length} findings. `+(http?'This page updates by itself when the agents run again.':'This is a replay of that run. Start the live server (python -m flowtrade.live) for automatic updates.');
+ $('#livetag').textContent=http?'Live: updates when the agents run':'Snapshot';
+ $('#pipesub').textContent=`Run of ${L.time}: ${AGENTS.length} agents, ${L.log.length} findings. `+'The run replays by itself; new runs appear here automatically.';
  $('#replaybtn').onclick=()=>playPipeline(false);
  $('#examples').innerHTML='<thead><tr><th>Stock</th><th>Chart at entry</th><th>Rule that fired</th><th>Trade</th><th>Opened</th><th>Expired</th><th class="n">Share price</th><th class="n">Result</th></tr></thead><tbody>'+L.replay.examples.map(e=>`<tr><td><b>${e.ticker}</b></td><td>${e.trend}, ${sp(e.vs_sma200)} vs 200-day, RSI ${e.rsi.toFixed(0)}</td><td>${esc(e.strategy)}</td><td>Strikes ${e.strikes} from price</td><td>${e.entry}</td><td>${e.expiry}</td><td class="n">${e.px_in.toFixed(2)} → ${e.px_out.toFixed(2)}</td><td class="n"><span class="tone ${e.ret>0?'good':'bad'}"></span><b>${sp(e.ret)}</b></td></tr>`).join('')+'</tbody>';
  playPipeline(matchMedia('(prefers-reduced-motion:reduce)').matches);
  if(http)setInterval(()=>fetch('live.json',{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j.time!==L.time)location.reload()}).catch(()=>{}),30000);
 }
-if(L){drawTabs();drawPipeline();drawSpreads();drawAgents();drawIntel()}else{tab='rules';document.querySelectorAll('[data-tab]').forEach(d=>d.hidden=d.dataset.tab!=='rules')}
+if(L){drawTabs();drawBalance();drawPipeline();drawSpreads();drawAgents();drawIntel()}else{tab='rules';document.querySelectorAll('[data-tab]').forEach(d=>d.hidden=d.dataset.tab!=='rules')}
 
 
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change',render);

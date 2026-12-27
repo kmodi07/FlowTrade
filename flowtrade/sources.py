@@ -25,7 +25,8 @@ CIK = {"AAPL": 320193, "MSFT": 789019, "NVDA": 1045810, "AMZN": 1018724, "GOOGL"
 
 
 def fetch(url: str, name: str, max_age_h: float = 6.0, retries: int = 3) -> bytes:
-    """GET with an on-disk cache. Raises on failure; callers decide how to degrade."""
+    """GET with an on-disk cache. Falls back to a stale copy if the source refuses;
+    raises only when there is nothing cached."""
     CACHE.mkdir(parents=True, exist_ok=True)
     path = CACHE / name
     if path.exists() and time.time() - path.stat().st_mtime < max_age_h * 3600:
@@ -41,14 +42,17 @@ def fetch(url: str, name: str, max_age_h: float = 6.0, retries: int = 3) -> byte
         except Exception as e:  # noqa: BLE001
             err = e
             time.sleep(1.5 * (i + 1))
+    if path.exists():        # the source refused (rate limit, outage): use the last good copy
+        return path.read_bytes()
     raise RuntimeError(f"{url.split('?')[0]}: {err}")
 
 
-def prices(ticker: str) -> pd.DataFrame:
-    """Full daily history, adjusted for splits and dividends."""
+def prices(ticker: str, max_age_h: float = 0.2) -> pd.DataFrame:
+    """Full daily history, adjusted for splits and dividends. During market hours
+    the last row is the session so far; `df.attrs["asof"]` gives its time (UTC)."""
     url = (f"https://query1.finance.yahoo.com/v8/finance/chart/{ticker}"
            "?period1=0&period2=9999999999&interval=1d&events=div%2Csplit")
-    r = json.loads(fetch(url, f"px_{ticker}.json"))["chart"]["result"][0]
+    r = json.loads(fetch(url, f"px_{ticker}.json", max_age_h))["chart"]["result"][0]
     q, adj = r["indicators"]["quote"][0], r["indicators"]["adjclose"][0]["adjclose"]
     idx = pd.to_datetime(r["timestamp"], unit="s", utc=True).tz_convert(
         r["meta"]["exchangeTimezoneName"]).tz_localize(None).normalize()
@@ -58,7 +62,9 @@ def prices(ticker: str) -> pd.DataFrame:
     for c in ("Open", "High", "Low", "Close"):
         df[c] = df[c] * k
     df = df.drop(columns="Adj")
-    return df[~df.index.duplicated(keep="last")]
+    df = df[~df.index.duplicated(keep="last")]
+    df.attrs["asof"] = pd.to_datetime(r["meta"].get("regularMarketTime", r["timestamp"][-1]), unit="s").strftime("%Y-%m-%d %H:%M UTC")
+    return df
 
 
 def vol_indices() -> dict:
