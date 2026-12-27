@@ -1,0 +1,162 @@
+"""Debit spread study.
+
+Free sources carry no historical option quotes, so entry premiums are MODELLED
+with Black-Scholes. Implied volatility is the real VIX for SPY and the real VXN
+for QQQ; for single stocks it is a proxy fitted on SPY against VIX and checked on
+QQQ against VXN (mean error 3 volatility points). A skew lowers the volatility of
+out-of-the-money calls, as in real markets. The payoff at expiry needs no model;
+it comes from the actual closing price.
+"""
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass
+from typing import Callable
+
+import numpy as np
+import pandas as pd
+
+from . import evaluate, indicators
+
+FOCUS = ["AAPL", "MSFT", "NVDA", "AMZN", "GOOGL", "META", "TSLA", "SPY", "QQQ"]
+INDEX_FUNDS = {"SPY", "QQQ"}
+DTE = 21                 # trading days to expiry, about 30 calendar days
+RATE = 0.03
+IV_MULT = 1.0            # multiplier on the implied-volatility estimate, for sensitivity runs
+IV_FIT = (0.054, 0.576, 0.291)   # VIX ~ a + b * 30-day realised + c * 252-day realised (SPY, 1990-2026)
+SKEW = {"index": 3.0, "stock": 1.5}   # relative fall in volatility per unit of log-moneyness
+ENTRY_SLIP, EXIT_SLIP = 0.05, 0.02   # share of premium lost to the bid-ask spread
+MIN_TRADES = 3
+CALL_GRID = ((0.0, 0.05), (-0.03, 0.03), (0.02, 0.08))   # long, short strike as % from spot
+PUT_GRID = ((0.0, -0.05), (0.03, -0.03), (-0.02, -0.08))
+
+
+def _cdf(x):
+    return 0.5 * (1 + math.erf(x / math.sqrt(2)))
+
+
+def bs_price(s: float, k: float, t: float, vol: float, call: bool, r: float = RATE) -> float:
+    if t <= 0 or vol <= 0:
+        return max(0.0, (s - k) if call else (k - s))
+    d1 = (math.log(s / k) + (r + vol * vol / 2) * t) / (vol * math.sqrt(t))
+    d2 = d1 - vol * math.sqrt(t)
+    if call:
+        return s * _cdf(d1) - k * math.exp(-r * t) * _cdf(d2)
+    return k * math.exp(-r * t) * _cdf(-d2) - s * _cdf(-d1)
+
+
+def strike_vol(atm: float, s: float, k: float, slope: float) -> float:
+    return atm * float(np.clip(1 - slope * math.log(k / s), 0.6, 1.6))
+
+
+def spread_debit(s: float, k_long: float, k_short: float, atm_vol: float, call: bool,
+                 slope: float = SKEW["stock"], days: int = DTE) -> float:
+    t = days / 252
+    return (bs_price(s, k_long, t, strike_vol(atm_vol, s, k_long, slope), call)
+            - bs_price(s, k_short, t, strike_vol(atm_vol, s, k_short, slope), call))
+
+
+def implied_vol(ticker: str, df: pd.DataFrame, vol_index: dict | None = None) -> pd.Series:
+    """At-the-money implied volatility estimate known at each close."""
+    r = df.Close.pct_change()
+    a, b, c = IV_FIT
+    proxy = a + b * r.rolling(30).std() * math.sqrt(252) + c * r.rolling(252).std() * math.sqrt(252)
+    real = (vol_index or {}).get(ticker)
+    if real is not None:
+        proxy = real.reindex(df.index).fillna(proxy)
+    return proxy
+
+
+def spread_payoff(s_exp: float, k_long: float, k_short: float, call: bool) -> float:
+    width = abs(k_short - k_long)
+    return float(np.clip((s_exp - k_long) if call else (k_long - s_exp), 0, width))
+
+
+@dataclass(frozen=True)
+class SpreadStrategy:
+    id: str
+    name: str
+    side: str            # "Bull call" or "Bear put"
+    idea: str
+    entry: Callable      # (prices, features) -> boolean Series known at each close
+
+
+def _trend(df, f):
+    return f.vs_sma200 > 0
+
+
+SPREADS = [
+    SpreadStrategy("spread_always", "Every month, no filter", "Bull call",
+                   "Open a new bull call spread as soon as the last one expires. The baseline.",
+                   lambda df, f: pd.Series(True, index=df.index)),
+    SpreadStrategy("spread_trend", "Uptrend only", "Bull call",
+                   "Open only while the price is above its 200-day average.", _trend),
+    SpreadStrategy("spread_pullback", "Pullback in an uptrend", "Bull call",
+                   "Above the 200-day average and 14-day RSI below 45: buy the dip inside a rising trend.",
+                   lambda df, f: _trend(df, f) & (f.rsi14 < 0.45)),
+    SpreadStrategy("spread_breakout", "New 55-day high", "Bull call",
+                   "Open on a close at a new 55-day high.",
+                   lambda df, f: df.Close >= df.Close.rolling(55).max()),
+    SpreadStrategy("spread_momentum", "Six-month and one-month momentum", "Bull call",
+                   "Open only when both the 6-month and the 1-month return are positive.",
+                   lambda df, f: (f.ret_63 > 0) & (df.Close / df.Close.shift(126) > 1) & (f.ret_21 > 0)),
+    SpreadStrategy("spread_calm", "Uptrend with calm volatility", "Bull call",
+                   "Above the 200-day average while recent volatility is below its one-year norm, so premiums are cheaper.",
+                   lambda df, f: _trend(df, f) & (f.vol_ratio < 1)),
+    SpreadStrategy("spread_bear", "Downtrend bear put", "Bear put",
+                   "Open a bear put spread while the price is below its 200-day average and falling over the past month.",
+                   lambda df, f: (f.vs_sma200 < 0) & (f.ret_21 < 0)),
+]
+BY_ID = {s.id: s for s in SPREADS}
+
+
+def trades(df: pd.DataFrame, entry: pd.Series, legs: tuple, call: bool, iv: pd.Series,
+           slope: float, iv_mult: float = IV_MULT) -> pd.DataFrame:
+    """Non-overlapping spreads: enter at a close when `entry` is true, hold to expiry."""
+    c, vol, ok = df.Close.values, iv.values, entry.fillna(False).values
+    rows, i, n = [], 0, len(c)
+    while i + DTE < n:
+        if ok[i] and vol[i] == vol[i] and vol[i] > 0:
+            k1, k2 = c[i] * (1 + legs[0]), c[i] * (1 + legs[1])
+            debit = spread_debit(c[i], k1, k2, vol[i] * iv_mult, call, slope) * (1 + ENTRY_SLIP)
+            if debit > 1e-9:
+                pay = spread_payoff(c[i + DTE], k1, k2, call) * (1 - EXIT_SLIP)
+                rows.append((df.index[i], df.index[i + DTE], pay / debit - 1, debit / abs(k2 - k1)))
+                i += DTE
+                continue
+        i += 1
+    return pd.DataFrame(rows, columns=["entry", "expiry", "ret", "debit_share"])
+
+
+def run(prices: dict, iv_mult: float = IV_MULT, vol_index: dict | None = None):
+    """Walk-forward trials: pick the strike pair on the prior five years, score on the era."""
+    rows, kept = [], {}
+    for t, df in prices.items():
+        f = indicators.features(df)
+        iv = implied_vol(t, df, vol_index)
+        slope = SKEW["index" if t in INDEX_FUNDS else "stock"]
+        for s in SPREADS:
+            call = s.side == "Bull call"
+            grid = CALL_GRID if call else PUT_GRID
+            sig = s.entry(df, f)
+            tr = [trades(df, sig, g, call, iv, slope, iv_mult) for g in grid]
+            for e in evaluate.ERAS:
+                lo, hi = pd.Timestamp(f"{e[0]}-01-01"), pd.Timestamp(f"{e[1]}-12-31")
+                tlo = pd.Timestamp(f"{e[0] - evaluate.TRAIN_YEARS}-01-01")
+                if df.index[0] > tlo + pd.Timedelta(days=366):
+                    continue
+
+                def window(x, a, b):
+                    return x[(x.entry >= a) & (x.expiry <= b)]
+                train = [window(x, tlo, lo - pd.Timedelta(days=1)) for x in tr]
+                best = max(range(len(grid)), key=lambda j: train[j].ret.mean() if len(train[j]) >= MIN_TRADES else -9)
+                test = window(tr[best], lo, hi)
+                if len(test) < MIN_TRADES:
+                    continue
+                kept[(s.id, t, evaluate.era_label(e))] = test
+                rows.append({"strategy": s.id, "ticker": t, "era": evaluate.era_label(e),
+                             "param": f"{grid[best][0]:+.0%} / {grid[best][1]:+.0%}", "leg": best,
+                             "n_trades": len(test), "n_winners": int((test.ret > 0).sum()),
+                             "ret": float(test.ret.mean()), "worst": float(test.ret.min()),
+                             "win": bool(test.ret.mean() > 0)})
+    return pd.DataFrame(rows), kept

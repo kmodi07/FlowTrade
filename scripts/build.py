@@ -11,7 +11,7 @@ import pandas as pd
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from flowtrade import data, evaluate, gate, ledger  # noqa: E402
+from flowtrade import data, evaluate, gate, ledger, render  # noqa: E402
 from flowtrade.strategies import BY_ID, REGISTRY  # noqa: E402
 from scripts.fetch_data import COMMIT  # noqa: E402
 
@@ -45,7 +45,9 @@ def main():
             "data_end": end, "tickers": len(quality), "cost_bps_per_side": evaluate.DEFAULT_COST_BPS,
             "eras": eras, "train_years": evaluate.TRAIN_YEARS,
             "rule": ledger.verdict.__doc__.split("\n\n", 1)[1].strip().replace("\n    ", " ")}
-    ledger.save(book, meta)
+    old = ledger.load() if ledger.LEDGER_PATH.exists() else {"meta": {}, "strategies": {}}
+    keep = {k: v for k, v in old["strategies"].items() if k.startswith("spread_")}
+    ledger.save(book | keep, meta | {k: v for k, v in old["meta"].items() if k == "spreads"})
     trials.round(6).to_csv(ROOT / "ledger" / "trials.csv", index=False)
 
     # Did the avoid list predict the next era? Judge each era using earlier eras only.
@@ -117,9 +119,8 @@ def main():
                     "moves_over_50pct": sum(q["moves_over_50pct"] for q in quality.values()),
                     "gaps_over_7d": sum(q["gaps_over_7d"] for q in quality.values())},
     }
-    tpl = (ROOT / "dashboard" / "template.html").read_text()
-    (ROOT / "dashboard" / "index.html").write_text(
-        tpl.replace("/*DATA*/null", json.dumps(out, separators=(",", ":"))))
+    render.write("study", out)
+    render.render()
     print(json.dumps({k: out[k] for k in ("counts", "trials", "pit", "quality")}, indent=1))
     print("gate:", out["gate"]["signals"], "signals,", out["gate"]["allowed"], "allowed")
     print("hold", out["hold"][-1], "rules", out["rules"][-1])

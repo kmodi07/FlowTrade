@@ -13,6 +13,24 @@
       "2022-26"
     ],
     "rule": "PROVEN needs all three: win rate >= 55%, significant after a Bonferroni\ncorrection for the number of strategies tested, and a majority of tickers\nwon in all eras but at most one. AVOID is the mirror image, or a median\ntrial that loses money. Everything else is UNPROVEN.",
+    "spreads": {
+      "data_end": "2026-12-24",
+      "days_to_expiry": 21,
+      "entry_slip": 0.05,
+      "exit_slip": 0.02,
+      "pricing": "VIX for SPY and VXN for QQQ; fitted proxy for single stocks; skew applied.",
+      "tickers": [
+        "AAPL",
+        "MSFT",
+        "NVDA",
+        "AMZN",
+        "GOOGL",
+        "META",
+        "TSLA",
+        "SPY",
+        "QQQ"
+      ]
+    },
     "tickers": 46,
     "train_years": 5
   },
@@ -142,6 +160,123 @@
       "verdict": "AVOID",
       "win_rate": 0.22270742358078602,
       "wins": 51
+    },
+    "spread_always": {
+      "eras": 6,
+      "eras_lost": 3,
+      "eras_won": 3,
+      "index_trials": 9,
+      "index_wins": 6,
+      "median_ret": 0.03831512445597434,
+      "p_adj": 0.34605112357530743,
+      "reasons": [
+        "Win rate is not significant after correcting for multiple strategies.",
+        "Won only 3 of 6 eras; not consistent enough."
+      ],
+      "trials": 37,
+      "verdict": "UNPROVEN",
+      "win_rate": 0.6486486486486487,
+      "wins": 24
+    },
+    "spread_bear": {
+      "eras": 6,
+      "eras_lost": 3,
+      "eras_won": 1,
+      "index_trials": 9,
+      "index_wins": 4,
+      "median_ret": -0.19196303748503296,
+      "p_adj": 0.03965844464255497,
+      "reasons": [
+        "The median trial lost money after costs."
+      ],
+      "trials": 36,
+      "verdict": "AVOID",
+      "win_rate": 0.2777777777777778,
+      "wins": 10
+    },
+    "spread_breakout": {
+      "eras": 6,
+      "eras_lost": 3,
+      "eras_won": 2,
+      "index_trials": 9,
+      "index_wins": 6,
+      "median_ret": 0.04386243147921999,
+      "p_adj": 0.6570954564958811,
+      "reasons": [
+        "Win rate is not significant after correcting for multiple strategies.",
+        "Won only 2 of 6 eras; not consistent enough."
+      ],
+      "trials": 37,
+      "verdict": "UNPROVEN",
+      "win_rate": 0.6216216216216216,
+      "wins": 23
+    },
+    "spread_calm": {
+      "eras": 6,
+      "eras_lost": 1,
+      "eras_won": 4,
+      "index_trials": 9,
+      "index_wins": 7,
+      "median_ret": 0.06218824878228157,
+      "p_adj": 0.008971227973233908,
+      "reasons": [
+        "Won only 4 of 6 eras; not consistent enough."
+      ],
+      "trials": 37,
+      "verdict": "UNPROVEN",
+      "win_rate": 0.7567567567567568,
+      "wins": 28
+    },
+    "spread_momentum": {
+      "eras": 6,
+      "eras_lost": 1,
+      "eras_won": 3,
+      "index_trials": 9,
+      "index_wins": 6,
+      "median_ret": 0.027995908425652,
+      "p_adj": 0.16460859603830613,
+      "reasons": [
+        "Win rate is not significant after correcting for multiple strategies.",
+        "Won only 3 of 6 eras; not consistent enough."
+      ],
+      "trials": 37,
+      "verdict": "UNPROVEN",
+      "win_rate": 0.6756756756756757,
+      "wins": 25
+    },
+    "spread_pullback": {
+      "eras": 6,
+      "eras_lost": 2,
+      "eras_won": 4,
+      "index_trials": 9,
+      "index_wins": 6,
+      "median_ret": 0.08455538426739465,
+      "p_adj": 1.0,
+      "reasons": [
+        "Win rate is not significant after correcting for multiple strategies.",
+        "Won only 4 of 6 eras; not consistent enough."
+      ],
+      "trials": 37,
+      "verdict": "UNPROVEN",
+      "win_rate": 0.5675675675675675,
+      "wins": 21
+    },
+    "spread_trend": {
+      "eras": 6,
+      "eras_lost": 2,
+      "eras_won": 3,
+      "index_trials": 9,
+      "index_wins": 6,
+      "median_ret": 0.02963459690009797,
+      "p_adj": 1.0,
+      "reasons": [
+        "Win rate is not significant after correcting for multiple strategies.",
+        "Won only 3 of 6 eras; not consistent enough."
+      ],
+      "trials": 37,
+      "verdict": "UNPROVEN",
+      "win_rate": 0.5675675675675675,
+      "wins": 21
     },
     "trailing_stop": {
       "eras": 6,

@@ -15,7 +15,20 @@ Status key: done, next, later.
 
 Result so far: 0 proven, 12 avoid. Every timing rule lost to holding.
 
+## Phase 2b: debit spreads, live sources and agents (done)
+- Focus list: AAPL, MSFT, NVDA, AMZN, GOOGL, META, TSLA, SPY, QQQ
+- Seven spread strategies, 8,982 simulated trades, premiums priced from VIX/VXN and a checked proxy
+- Result: 0 proven, 6 unproven, 1 avoid (bear put spreads in downtrends)
+- Live sources: Yahoo, SEC EDGAR, BBC, FRED. Six research agents log to `ledger/agent_log.jsonl`
+- Technical direction forecast tested: accuracy equals the base rate, so it is not used
+- Notes on Autopilot and Alinea in `docs/RESEARCH.md`
+
 ## Phase 3: better evidence (next)
+- Real option quotes. The largest open weakness: collect daily chains going
+  forward (Robinhood connection or another source) and score ideas against them.
+- Forward log: record every spread idea and score it at expiry.
+- Filing-based signals with disclosure delay: 13F holdings, congressional trades, insider buys.
+- Earnings-aware entries: test skipping or targeting spreads that span results.
 - Universe without survivorship bias: delisted companies and index funds.
   Needs a data source this environment cannot reach yet.
 - Portfolio-level strategies: cross-sectional momentum, low volatility,

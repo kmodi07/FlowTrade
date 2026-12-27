@@ -89,3 +89,58 @@ def test_gate_blocks_everything_but_proven(tmp_path):
     assert b.order("AAPL", "sell", 1, 110, "bad").allowed            # exits always allowed
     assert b.cash == pytest.approx(1010) and b.positions["AAPL"] == 0
     assert len((tmp_path / "log.jsonl").read_text().splitlines()) == 8
+
+
+# ---------- spreads, indicators, agents ----------
+import math  # noqa: E402
+
+from flowtrade import indicators, intel, spreads  # noqa: E402
+
+
+def test_black_scholes_put_call_parity():
+    s, k, t, v = 100.0, 105.0, 30 / 365, 0.25
+    call, put = spreads.bs_price(s, k, t, v, True), spreads.bs_price(s, k, t, v, False)
+    assert call - put == pytest.approx(s - k * math.exp(-spreads.RATE * t), abs=1e-9)
+
+
+def test_spread_bounds():
+    for call, k1, k2 in ((True, 100, 105), (False, 100, 95)):
+        debit = spreads.spread_debit(100, k1, k2, 0.3, call)
+        assert 0 < debit < 5
+        for s_exp in (80, 100, 102.5, 120):
+            assert 0 <= spreads.spread_payoff(s_exp, k1, k2, call) <= 5
+    assert spreads.spread_payoff(120, 100, 105, True) == 5
+    assert spreads.spread_payoff(120, 100, 95, False) == 0
+
+
+def test_spread_trades_do_not_overlap_or_peek():
+    df = fake_prices(1200)
+    iv = spreads.implied_vol("X", df)
+    entry = pd.Series(True, index=df.index)
+    tr = spreads.trades(df, entry, (0.0, 0.05), True, iv, 1.5)
+    assert len(tr) > 10 and (tr.ret >= -1).all()
+    assert (tr.entry.iloc[1:].values >= tr.expiry.iloc[:-1].values).all()
+    cut = spreads.trades(df.iloc[:800], entry.iloc[:800], (0.0, 0.05), True, iv.iloc[:800], 1.5)
+    assert tr.iloc[:len(cut)].equals(cut)      # removing the future changes no earlier trade
+
+
+def test_features_are_causal():
+    df = fake_prices()
+    full, cut = indicators.features(df), indicators.features(df.iloc[:600])
+    assert np.allclose(full.iloc[:600].values, cut.values, equal_nan=True)
+
+
+def test_spread_entry_rules_are_causal():
+    df = fake_prices()
+    for s in spreads.SPREADS:
+        full = s.entry(df, indicators.features(df)).fillna(False)
+        cut = s.entry(df.iloc[:600], indicators.features(df.iloc[:600])).fillna(False)
+        assert np.array_equal(full.iloc[:600].values, cut.values), s.id
+
+
+def test_sentiment_and_expiry():
+    assert intel.sentiment("Shares surge after record profit") > 0
+    assert intel.sentiment("Stock plunges on fraud probe") < 0
+    import datetime as dt
+    e = intel.next_expiry(dt.date(2026, 12, 24))
+    assert e.weekday() == 4 and (e - dt.date(2026, 12, 24)).days >= 28

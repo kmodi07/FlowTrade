@@ -53,6 +53,10 @@ svg .lab{fill:var(--text);font-weight:600}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:6px 28px}
 .kv{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:5px 0}
 .kv span{color:var(--text2)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px;margin-bottom:18px}.cards .card{margin:0}
+.tone{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--text2);margin-right:6px}.tone.good{background:var(--good)}.tone.bad{background:var(--crit)}.tone.warn{background:#fbb315}
+a{color:var(--s1)}.hl{margin:6px 0;font-size:14px}.hl small{color:var(--text2)}
+[hidden]{display:none!important}
 .note{color:var(--text2);font-size:13px;margin:8px 0 0}
 ul{margin:8px 0 0;padding-left:20px}li{margin-bottom:6px;max-width:80ch}
 </style>
@@ -60,6 +64,50 @@ ul{margin:8px 0 0;padding-left:20px}li{margin-bottom:6px;max-width:80ch}
 <body>
 <main>
 <h1>FlowTrade <span class="tag">Paper trading only</span></h1>
+<p class="sub" id="top"></p>
+<nav class="filters" id="tabs"></nav>
+
+<div data-tab="spreads">
+<p class="lead" id="slead"></p>
+<div class="tiles" id="stiles"></div>
+<section class="card">
+<h2>Debit spread ledger</h2>
+<p class="sub">Each strategy opens a one-month spread when its rule is true and holds to expiry. A trial is one strategy on one stock in one five-year era; it is a win if the average trade made money after costs.</p>
+<div class="scroll"><table id="sledger"></table></div>
+<p class="note" id="snote"></p>
+</section>
+<section class="card" id="sdetail"></section>
+<section class="card">
+<h2>Spreads the rules would open today</h2>
+<p class="sub" id="ideasub"></p>
+<div class="scroll"><table id="ideas"></table></div>
+<p class="note">Costs are modelled, not quotes. Check the live option chain before relying on any number here. A warning mark means results are expected before expiry, which can gap the price.</p>
+</section>
+<section class="card">
+<h2>How to read this, and what it does not show</h2>
+<ul id="snotes"></ul>
+</section>
+</div>
+
+<div data-tab="agents">
+<section class="card">
+<h2>Agent activity</h2>
+<p class="sub" id="agentsub"></p>
+<div class="filters" id="agentf"></div>
+<div class="scroll"><table id="agentlog"></table></div>
+</section>
+</div>
+
+<div data-tab="intel">
+<div class="cards" id="intel"></div>
+<section class="card">
+<h2>Market headlines</h2>
+<p class="sub" id="ratesub"></p>
+<div class="scroll"><table id="market"></table></div>
+</section>
+</div>
+
+<div data-tab="rules">
 <p class="sub" id="sub"></p>
 <p class="lead" id="lead"></p>
 <div class="tiles" id="tiles"></div>
@@ -97,10 +145,11 @@ ul{margin:8px 0 0;padding-left:20px}li{margin-bottom:6px;max-width:80ch}
 <h2>How to read this, and what it does not show</h2>
 <ul id="notes"></ul>
 </section>
+</div>
 </main>
 <div id="tip"></div>
 <script>
-const D=/*DATA*/null;
+const ALL=/*DATA*/null, D=ALL.study, L=ALL.live;
 const $=s=>document.querySelector(s), pct=(x,d=0)=>(x*100).toFixed(d)+'%';
 const money=x=>'$'+Math.round(x).toLocaleString('en-US');
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
@@ -208,6 +257,68 @@ $('#notes').innerHTML=[
 
 function render(){drawChart();drawLedger();drawDetail();drawHeat();drawGate()}
 render();
+
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const sp=x=>(x>=0?'+':'')+(x*100).toFixed(1)+'%';
+let tab='spreads', ssel=null, agentFilter='All';
+const TABS=[['spreads','Debit spreads'],['agents','Agents'],['intel','Market intel'],['rules','Stock timing rules']];
+function drawTabs(){
+ $('#tabs').innerHTML=TABS.map(t=>`<button data-t="${t[0]}" aria-pressed="${tab===t[0]}">${t[1]}</button>`).join('');
+ document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;drawTabs();if(tab==='rules')render()});
+ document.querySelectorAll('[data-tab]').forEach(d=>d.hidden=d.dataset.tab!==tab);
+}
+function drawSpreads(){
+ const S=L.spreads,c=S.counts;ssel=ssel||[...S.rows].sort((a,b)=>b.avg_ret-a.avg_ret)[0].id;
+ $('#top').textContent=`Last agent run ${L.time}. Prices through ${S.meta.data_end}. Focus list: ${S.tickers.join(', ')}.`;
+ const best=[...S.rows].sort((a,b)=>b.avg_ret-a.avg_ret)[0];
+ $('#slead').textContent=c.PROVEN?`${c.PROVEN} debit spread strategies have passed the test and are allowed to trade on paper.`
+  :`No debit spread strategy is proven yet. Bull call spreads show a small positive edge (best: ${best.name.toLowerCase()}, ${sp(best.avg_ret)} per trade), but it is not consistent across eras and it shrinks to ${sp(best.iv_ret.dear)} if options cost 15% more than modelled. The gate is blocking all of them.`;
+ const ok=L.ideas.filter(i=>i.allowed).length;
+ $('#stiles').innerHTML=[[c.PROVEN,'Proven: allowed to trade'],[c.UNPROVEN,'Unproven: blocked'],[c.AVOID,'Avoid: blocked'],[S.rows.reduce((a,r)=>a+r.n_trades,0).toLocaleString(),'Simulated spread trades'],[`${ok}/${L.ideas.length}`,'Today\'s ideas let through the gate']].map(t=>`<div class="tile"><b>${t[0]}</b><span>${t[1]}</span></div>`).join('');
+ const rows=[...S.rows].sort((a,b)=>b.avg_ret-a.avg_ret);
+ $('#sledger').innerHTML=`<thead><tr><th>Strategy</th><th>Spread</th><th>Verdict</th><th>Trials won</th><th class="n">Eras won</th><th class="n">Index funds won</th><th class="n">Trades profitable</th><th class="n">Average return per trade</th><th class="n">If options cost 15% more</th></tr></thead><tbody>`+
+ rows.map(r=>`<tr class="row ${r.id===ssel?'sel':''}" data-id="${r.id}" tabindex="0"><td><b>${r.name}</b></td><td>${r.side}</td><td>${chip(r.verdict)}</td>
+ <td><span class="bar" title="Line marks 50%"><u style="width:${r.win_rate*100}%"></u><s></s></span>${pct(r.win_rate)} <span style="color:var(--text2)">(${r.wins}/${r.trials})</span></td>
+ <td class="n">${r.eras_won} of ${r.eras}</td><td class="n">${r.index_wins} of ${r.index_trials}</td><td class="n">${pct(r.trade_hit)}</td><td class="n"><b>${sp(r.avg_ret)}</b></td><td class="n">${sp(r.iv_ret.dear)}</td></tr>`).join('')+'</tbody>';
+ document.querySelectorAll('#sledger tr.row').forEach(r=>{const go=()=>{ssel=r.dataset.id;drawSpreads()};r.onclick=go;r.onkeydown=e=>{if(e.key==='Enter')go()}});
+ $('#snote').textContent='Return per trade is profit or loss as a share of the premium paid. A debit spread can lose 100% of its premium.';
+ const r=S.rows.find(x=>x.id===ssel),kv=(a,b)=>`<div class="kv"><span>${a}</span><b>${b}</b></div>`;
+ $('#sdetail').innerHTML=`<h2>${r.name} ${chip(r.verdict)}</h2><p class="sub">${r.idea}</p><p><b>Why this verdict:</b> ${r.reasons.join(' ')}</p>
+ <div class="two"><div>${kv('Simulated trades',r.n_trades.toLocaleString())}${kv('Trades profitable',pct(r.trade_hit))}${kv('Average return per trade',sp(r.avg_ret))}${kv('Worst stock-era average',sp(r.worst_trial))}
+ ${kv('Premiums 10% cheaper / as modelled / 15% dearer',`${sp(r.iv_ret.cheap)} / ${sp(r.iv_ret.base)} / ${sp(r.iv_ret.dear)}`)}</div>
+ <div>${S.eras.map((e,i)=>r.era_win[i]==null?'':kv(`Era ${e}`,`won ${Math.round(r.era_win[i]*r.era_n[i])} of ${r.era_n[i]} stocks`)).join('')}</div></div>
+ <p class="note">Average return per trade by stock: ${Object.entries(r.by_ticker).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`${k} ${sp(v)}`).join(', ')}. Strikes chosen most often (long / short, from the share price): ${Object.entries(r.params).map(([k,v])=>`${k} (${v})`).join('; ')}.</p>`;
+ $('#ideasub').textContent=`${L.ideas.length} spreads meet their entry rule at the latest close. The gate allowed ${ok}.`;
+ $('#ideas').innerHTML='<thead><tr><th>Stock</th><th>Strategy</th><th>Spread</th><th>Expiry</th><th class="n">Modelled cost</th><th class="n">Max profit</th><th class="n">Breakeven</th><th class="n">Past trades profitable</th><th class="n">Past average</th><th>Gate</th></tr></thead><tbody>'+
+ L.ideas.map(i=>`<tr><td><b>${i.ticker}</b> <span style="color:var(--text2)">${i.spot.toFixed(2)}</span></td><td>${i.strategy}${i.earnings_risk?' <span title="Results expected before expiry">⚠ results due</span>':''}</td><td>${i.side} ${i.long}/${i.short}</td><td>${i.expiry}</td><td class="n">${money(i.debit)}</td><td class="n">${money(i.max_profit)}</td><td class="n">${i.breakeven.toFixed(2)}</td><td class="n">${pct(i.hist_hit)} <span style="color:var(--text2)">of ${i.hist_trades}</span></td><td class="n">${sp(i.hist_ret)}</td><td>${chip(i.verdict)} ${i.allowed?'Allowed':'Blocked'}</td></tr>`).join('')+'</tbody>';
+ $('#snotes').innerHTML=[
+ `<b>Option prices are modelled.</b> ${esc(S.meta.pricing)} No free source carries historical option quotes, so real fills will differ. The ledger shows how the result changes if options cost 15% more.`,
+ `<b>Costs.</b> ${pct(S.meta.entry_slip)} of the premium is lost to the bid-ask spread on entry and ${pct(S.meta.exit_slip)} of the payoff on exit. Spreads last ${S.meta.days_to_expiry} trading days and are held to expiry.`,
+ `<b>Hindsight in the stock list.</b> The seven single stocks are today's giants. A strategy must also win on SPY and QQQ in at least two thirds of trials to be marked proven.`,
+ `<b>Verdict rule.</b> ${esc(D.meta.rule)}`,
+ `<b>What a debit spread risks.</b> The whole premium. About half of all simulated trades lost money; the edge, where there is one, comes from winners being larger than losers.`,
+ `<b>Paper only.</b> Nothing here places an order. This is research, not investment advice.`].map(t=>`<li>${t}</li>`).join('');
+}
+function drawAgents(){
+ const names=['All',...new Set(L.log.map(r=>r.agent))];
+ $('#agentsub').textContent=`${L.log.length} findings logged in the run of ${L.time} by ${names.length-1} agents. They are programs that each collect one kind of evidence, not chatbots.`;
+ $('#agentf').innerHTML=names.map(n=>`<button aria-pressed="${agentFilter===n}">${n}</button>`).join('');
+ document.querySelectorAll('#agentf button').forEach(b=>b.onclick=()=>{agentFilter=b.textContent;drawAgents()});
+ $('#agentlog').innerHTML='<thead><tr><th>Agent</th><th>Subject</th><th>Finding</th></tr></thead><tbody>'+L.log.filter(r=>agentFilter==='All'||r.agent===agentFilter).map(r=>`<tr><td style="white-space:nowrap"><span class="tone ${r.tone}"></span>${r.agent}</td><td><b>${r.ticker}</b></td><td>${esc(r.text)}</td></tr>`).join('')+'</tbody>';
+}
+function drawIntel(){
+ const kv=(a,b)=>`<div class="kv"><span>${a}</span><b>${b}</b></div>`;
+ $('#intel').innerHTML=L.spreads.tickers.filter(t=>L.last[t]).map(t=>{const p=L.last[t],k=L.technicals[t],n=L.news.tickers[t],f=L.filings[t];
+  return `<section class="card"><h2>${t} <span style="font-weight:400">${p.close.toFixed(2)} <span style="color:var(--text2)">${sp(p.d1)}</span></span></h2>
+  ${kv('Trend',`${k.trend}, ${sp(k.vs_sma200)} vs 200-day`)}${kv('RSI (14) / MACD',`${k.rsi14.toFixed(0)} / ${k.macd}`)}${kv('One month / one year',`${sp(k.ret_21)} / ${sp(k.ret_252)}`)}${kv('Below 52-week high',sp(k.off_high))}
+  ${f?kv('Next results (estimate)',`${f.next_earnings_est||'unknown'}${f.earnings_in_window?' ⚠':''}`)+kv('Insider filings, 90 days',f.insider_90d):''}
+  ${n?kv('Headline tone',`${n.score>1?'positive':n.score<-1?'negative':'mixed'} (${n.score>0?'+':''}${n.score})`)+n.items.slice(0,4).map(i=>`<p class="hl"><a href="${esc(i.link)}" target="_blank" rel="noopener">${esc(i.title)}</a><br><small>${i.time}</small></p>`).join(''):''}</section>`}).join('');
+ $('#ratesub').textContent=(L.rates.y10?`10-year Treasury yield ${L.rates.y10.toFixed(2)}% (${L.rates.date}). `:'')+'Source: BBC Business. Tone is a simple word count, not a forecast.';
+ $('#market').innerHTML='<tbody>'+L.news.market.map(i=>`<tr><td style="white-space:nowrap;color:var(--text2)">${i.time}</td><td><a href="${esc(i.link)}" target="_blank" rel="noopener">${esc(i.title)}</a></td></tr>`).join('')+'</tbody>';
+}
+if(L){drawTabs();drawSpreads();drawAgents();drawIntel()}else{tab='rules';document.querySelectorAll('[data-tab]').forEach(d=>d.hidden=d.dataset.tab!=='rules')}
+if(location.protocol.startsWith('http'))setTimeout(()=>location.reload(),60000);
+
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change',render);
 </script>
 </body>
