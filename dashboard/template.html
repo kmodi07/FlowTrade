@@ -27,6 +27,7 @@ main{max-width:1180px;margin:0 auto;padding:22px 22px 60px;width:100%}
 .ptitle{font-size:13px;font-weight:600;color:var(--text2);margin-bottom:6px;text-transform:none}
 .console{background:#07090c;border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace;color:#b9f5c8;min-height:176px;margin:0;white-space:pre-wrap}
 .review{list-style:none;margin:0;padding:0;font-size:13px;columns:2;column-gap:18px}.review li{margin:0 0 5px;break-inside:avoid;max-width:none}.review .warn{color:var(--text)}.review .okk{color:var(--text2)}
+.checks{list-style:none;margin:0;padding:0;font-size:14px}.checks li{display:grid;grid-template-columns:86px minmax(160px,340px) 1fr;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);max-width:none;margin:0}.checks small{color:var(--text2)}.ck{font-weight:700}.ck.p{color:var(--good)}.ck.f{color:var(--crit)}.ck.w{color:var(--text2)}
 .rules{margin:0;padding-left:20px;font-size:14px}.rules li{margin-bottom:4px}
 .mk{width:10px!important;height:10px!important;border-radius:50%!important}.mk.win{background:var(--good);border-radius:0!important;clip-path:polygon(50% 0,100% 100%,0 100%)}.mk.loss{background:var(--crit)}
 h1{font-size:26px;margin:0 0 4px;letter-spacing:-.01em}
@@ -128,6 +129,12 @@ ul{margin:8px 0 0;padding-left:20px}li{margin-bottom:6px;max-width:80ch}
 <p class="note" id="bt-note"></p>
 </section>
 <section class="card">
+<h2>Next session: pre-trade checklist <span class="tag" id="pf-dec"></span></h2>
+<p class="sub" id="pf-sub"></p>
+<ul class="checks" id="pf-list"></ul>
+<p class="note">One failed check means no trade. Checks marked "at the open" cannot be made until 9:30. Passing the checklist means the decision followed the rules on valid data; it does not mean the trade will win. Every decision is saved to ledger/preflight_log.jsonl.</p>
+</section>
+<section class="card">
 <h2>Every rule book the bot has used</h2>
 <p class="sub">A new rule book is written only after a losing run, from days already lived. The columns show how it then did on days it had never seen.</p>
 <div class="scroll"><table id="bt-gens"></table></div>
@@ -164,6 +171,7 @@ ul{margin:8px 0 0;padding-left:20px}li{margin-bottom:6px;max-width:80ch}
 
 <div data-tab="pipeline">
 <div class="tiles" id="balance"></div>
+<section class="card"><h2>Pre-trade checklists for today's monthly ideas</h2><div id="pf-monthly"></div></section>
 <section class="card">
 <h2>Agents at work <span class="tag" id="livetag"></span></h2>
 <p class="sub" id="pipesub"></p>
@@ -511,6 +519,15 @@ function drawBot(){
  $('#bt-ind').innerHTML='<thead><tr><th>Indicator</th><th class="n">First half: true</th><th class="n">false</th><th class="n">Second half: true</th><th class="n">false</th><th>Holds up?</th></tr></thead><tbody>'+B.indicators.map(r=>`<tr><td>${r.yes[0].toUpperCase()+r.yes.slice(1)}</td><td class="n">${sp(r.h1_yes)}</td><td class="n">${sp(r.h1_no)}</td><td class="n">${sp(r.h2_yes)}</td><td class="n">${sp(r.h2_no)}</td><td>${r.stable?`<span class="tone good"></span>Yes, by ${(r.edge*100).toFixed(1)} points`:'<span class="tone bad"></span>No'}</td></tr>`).join('')+'</tbody>';
  $('#bt-gens').innerHTML='<thead><tr><th>#</th><th>Adopted</th><th>Why it changed</th><th class="n">Trades after</th><th class="n">Won</th><th class="n">Average per trade</th><th class="n">Profit or loss</th></tr></thead><tbody>'+B.gens.map(g=>`<tr><td>${g.gen}</td><td>${B.days[Math.max(g.day,B.warmup)]}</td><td style="max-width:520px">${esc(g.reason)}</td><td class="n">${g.n}</td><td class="n">${g.wins}</td><td class="n">${g.avg===null?'':`<span class="tone ${g.avg>=0?'good':'bad'}"></span>${sp(g.avg)}`}</td><td class="n ${g.pnl>=0?'up':'dn'}">${sgn(g.pnl)}</td></tr>`).join('')+'</tbody>';
 }
+/* ---------- pre-trade checklist ---------- */
+const ckRow=c=>`<li><span class="ck ${c.ok===true?'p':c.ok===false?'f':'w'}">${c.ok===true?'✓ Pass':c.ok===false?'✗ Fail':'… At the open'}</span><span>${esc(c.check)}</span><small>${esc(c.detail)}</small></li>`;
+function drawPreflight(){
+ const P=L.preflight;if(!P)return;const p=P.plan;
+ $('#pf-dec').textContent=p.decision;
+ $('#pf-sub').textContent=`Plan for ${p.date}, from the rule book in use: ${p.side.toLowerCase()} × ${p.spreads}, about $${p.cost.toLocaleString()} in total, long strike near ${p.long} and short strike near ${p.short} with SPY at ${p.spy} (a cushion of ${(p.cushion*100).toFixed(2)}%). Strikes are estimates until real quotes are connected.`;
+ $('#pf-list').innerHTML=p.checks.map(ckRow).join('');
+ const el=$('#pf-monthly');if(el)el.innerHTML=P.monthly.length?P.monthly.map(m=>`<h3 style="font-size:15px;margin:14px 0 4px">${esc(m.what)} <span class="tag">${m.decision}</span></h3><ul class="checks">${m.checks.map(ckRow).join('')}</ul>`).join(''):'<p class="sub">No new monthly ideas needed a decision in this run.</p>';
+}
 /* ---------- curriculum ---------- */
 function drawLearn(){
  const Y=L.library;if(!Y)return;const f=v=>v===null?'':sp(v),tone={helps:'good',warns:'bad'};
@@ -582,7 +599,7 @@ function drawPipeline(){
  playPipeline(matchMedia('(prefers-reduced-motion:reduce)').matches);
  if(http)setInterval(()=>fetch('live.json',{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j.time!==L.time)location.reload()}).catch(()=>{}),30000);
 }
-if(L){drawTabs();drawBot();drawLearn();drawDay();drawBalance();drawPipeline();drawSpreads();drawAgents();drawIntel()}else{tab='rules';document.querySelectorAll('[data-tab]').forEach(d=>d.hidden=d.dataset.tab!=='rules')}
+if(L){drawTabs();drawBot();drawPreflight();drawLearn();drawDay();drawBalance();drawPipeline();drawSpreads();drawAgents();drawIntel()}else{tab='rules';document.querySelectorAll('[data-tab]').forEach(d=>d.hidden=d.dataset.tab!=='rules')}
 
 
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change',render);

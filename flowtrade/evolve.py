@@ -185,6 +185,7 @@ def run(spy: pd.DataFrame, vix: pd.Series, mult: float, adapt: bool = True) -> d
         g["avg"] = float(np.mean([t[2] / daytrade.PAY - 1 for t in mine])) if mine else None
     return {"days": [f"{x:%Y-%m-%d}" for x in d.index], "close": [round(float(v), 2) for v in d.close], "equity": eq,
             "trades": trades, "runs": runs, "gens": gens, "final": eq[-1],
+            "current": {"mode": mode, "vetoes": sorted([f, bool(v)] for f, v in vetoes)},
             "runs_won": sum(r["pnl"] > 0 for r in runs), "runs_lost": sum(r["pnl"] < 0 for r in runs)}
 
 

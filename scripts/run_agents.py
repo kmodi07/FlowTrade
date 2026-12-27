@@ -11,7 +11,7 @@ sys.path.insert(0, str(ROOT))
 
 import pandas as pd  # noqa: E402
 
-from flowtrade import daytrade, evolve, library, intel, ledger, paper, render, sources, spreads  # noqa: E402
+from flowtrade import daytrade, evolve, library, preflight, intel, ledger, paper, render, sources, spreads  # noqa: E402
 
 IV_CASES = {"cheap": 0.9, "base": 1.0, "dear": 1.15}
 
@@ -44,7 +44,18 @@ def main():
 
     live = intel.run(trials, stored["strategies"], px=None, vol_index=vol_index)
     live.pop("px")
-    book_trades = paper.update(live["ideas"], px)
+    # pre-trade checklist: an idea is opened only if every check passes
+    held = paper.load()
+    open_keys = {(t["ticker"], t["strategy_id"]) for t in held if t["status"] == "open"}
+    checked = [preflight.monthly(i, px[i["ticker"]], held, paper.START_BALANCE) for i in live["ideas"]
+               if (i["ticker"], i["strategy_id"]) not in open_keys]
+    passed = {c["id"] for c in checked if c["passed"]}
+    for c in checked:
+        if not c["passed"] and "Rule is not on the avoid list" not in c["failed"]:
+            live["log"].append({"time": live["time"], "agent": "Gate", "ticker": "SPY", "tone": "bad",
+                                "text": f"Checklist stopped {c['what']}: {'; '.join(c['failed'])}."})
+    book_trades = paper.update([i for i in live["ideas"] if f"{i['opened']}-{i['ticker']}-{i['strategy_id']}" in passed
+                                or (i["ticker"], i["strategy_id"]) in open_keys], px)
     acct = paper.account(book_trades, px, vol_index)
     acct["prices_asof"] = max(d.attrs.get("asof", "") for d in px.values())
     acct["history"] = paper.record(acct, live["time"])
@@ -89,6 +100,9 @@ def main():
     live["library"] = library.study(px["SPY"], sources.prices("%5EVIX").Close, daytrade.PRICING["slightly dear"])
     evolve.WORLD.update(sources.world())
     live["bot"] = evolve.build(px["SPY"], sources.prices("%5EVIX").Close)
+    plan = preflight.day_plan(px["SPY"], sources.prices("%5EVIX").Close, live["bot"], daytrade.PRICING[live["bot"]["case"]])
+    live["preflight"] = {"plan": plan, "monthly": checked}
+    preflight.record(checked + [plan], live["time"])
     (ROOT / "ledger" / "agent_log.jsonl").write_text("".join(json.dumps(r) + "\n" for r in live["log"]))
 
     eras = sorted(trials.era.unique())

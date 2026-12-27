@@ -236,3 +236,25 @@ def test_library_signals_do_not_look_ahead():
     for les in library.LESSONS:
         full, part = les["fn"](df), les["fn"](df.iloc[:600])
         assert (full.iloc[300:600].fillna(False).astype(bool) == part.iloc[300:600].fillna(False).astype(bool)).all(), les["id"]
+
+
+def test_preflight_blocks_on_any_failed_check():
+    import datetime as dtm
+    from flowtrade import preflight, spreads
+    df = fake_prices(400)
+    today = df.index[-1].date()
+    s0, iv = float(df.Close.iloc[-1]), 0.2
+    k1, k2 = round(s0), round(s0) + 2
+    debit = spreads.spread_debit(s0, k1, k2, iv, True, spreads.SKEW["index"], 21) * (1 + spreads.ENTRY_SLIP) * 100
+    idea = {"ticker": "SPY", "strategy_id": "spread_trend", "strategy": "Uptrend only", "opened": str(today), "side": "Bull call",
+            "spot": s0, "long": k1, "short": k2, "iv": iv, "debit": debit, "verdict": "UNPROVEN", "earnings_risk": False}
+    ok = preflight.monthly(idea, df, [], 100_000, today)
+    assert ok["passed"] and ok["decision"] == "Enter (paper)", ok["failed"]
+    assert not preflight.monthly(idea | {"verdict": "AVOID"}, df, [], 100_000, today)["passed"]
+    assert "Prices are fresh" in preflight.monthly(idea, df, [], 100_000, today + dtm.timedelta(days=10))["failed"]
+    assert "Cost is within the limit" in preflight.monthly(idea, df, [], 1_000, today)["failed"]
+    assert "Price confirmed by a second calculation" in preflight.monthly(idea | {"debit": debit * 1.3}, df, [], 100_000, today)["failed"]
+    lost = [{"status": "settled", "pnl": -1.0, "debit": 1}] * 3
+    assert "Not after a run of losses" in preflight.monthly(idea, df, lost, 100_000, today)["failed"]
+    bad = df.copy(); bad.iloc[-5, bad.columns.get_loc("Close")] = -1
+    assert "Price data passes validation" in preflight.monthly(idea, bad, [], 100_000, today)["failed"]

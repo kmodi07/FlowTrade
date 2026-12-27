@@ -91,6 +91,13 @@ Result so far: 0 proven, 12 avoid. Every timing rule lost to holding.
   Results in `ledger/curriculum.json` and the Learning tab.
 - A scheduled run each weekday evening codes the next three queued methods and re-tests.
 
+## Phase 2m: pre-trade checklist (done)
+- `flowtrade/preflight.py`: paper-only switch, fresh prices, data validation, avoid list, cost cap,
+  total premium cap, loss-streak stop, results-date check, and a second independent price calculation.
+  Any failed check means no trade. Decisions are logged to `ledger/preflight_log.jsonl`.
+- Applied to monthly paper trades before they open, and to the day-trade bot's plan for the next session.
+- Not yet enforced inside the historical replay (the loss-streak stop would change its results).
+
 ## Phase 3: better evidence (next)
 - From 2027-01-05: pull real option chains after the open and reprice the open paper trades.
 - Real option quotes. The largest open weakness: collect daily chains going

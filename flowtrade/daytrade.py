@@ -65,8 +65,8 @@ def trades(spy: pd.DataFrame, vix: pd.Series, mult: float) -> pd.DataFrame:
             k = strike_for(r.o, w, r.sd * mult, PAY - 0.01, bull)      # one cent of the price is the bid-ask cost
             end = min(max(r.c - k, 0), w) if bull else min(max(k + w - r.c, 0), w)
             out = max(min(end / w, SELL_CAP) - (EXIT_SLIP if end < w else 0), 0)
-            rows.append((r.Index, bull, r.up, r.calm, (r.o - k - w) / r.o if bull else (k - r.o) / r.o, out, out / PAY - 1))
-    return pd.DataFrame(rows, columns=["day", "bull", "up", "calm", "cushion", "sold", "ret"])
+            rows.append((r.Index, bull, r.up, r.calm, (r.o - k - w) / r.o if bull else (k - r.o) / r.o, out, out / PAY - 1, r.sd))
+    return pd.DataFrame(rows, columns=["day", "bull", "up", "calm", "cushion", "sold", "ret", "sd"])
 
 
 RULES = {
