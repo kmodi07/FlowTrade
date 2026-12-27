@@ -55,6 +55,14 @@ Result so far: 0 proven, 12 avoid. Every timing rule lost to holding.
 - Four ideas coded and tested: weekly lottery ticket (AVOID), one-week directional (AVOID),
   buy the dip (UNPROVEN), 45-day spread (UNPROVEN). Same-day (0DTE) trades need intraday data and are untested.
 
+## Phase 2h: reversal test and the committee rule (done)
+- Reversing losing rules (taking the other side, or flipping direction) lost in every era for most
+  rules; it only looked good in the last twelve months. Not adopted.
+- `spread_committee`: uptrend plus six agent votes all yes, in-the-money strikes. First PROVEN verdict
+  (29 of 37 trials, 6 of 6 eras, significant after counting 77 variants). Caveats: modelled prices,
+  the votes were partly chosen after seeing 2017-2026 data, and the last twelve months lost 9.8% a trade.
+  Stays paper-only until checked against real quotes and a forward record.
+
 ## Phase 3: better evidence (next)
 - From 2027-01-05: pull real option chains after the open and reprice the open paper trades.
 - Real option quotes. The largest open weakness: collect daily chains going

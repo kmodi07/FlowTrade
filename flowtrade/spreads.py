@@ -32,7 +32,7 @@ PUT_GRID = ((0.0, -0.05), (0.03, -0.03), (-0.02, -0.08))
 ITM_GRID = ((-0.05, 0.0), (-0.08, -0.03))
 # Variants explored on 2026-12-27 while looking for fixes (strikes, expiry lengths, exits, filters).
 # Only three were kept; all 45 count against the significance test.
-EXPLORED_VARIANTS = 49
+EXPLORED_VARIANTS = 77
 
 
 def _cdf(x):
@@ -91,6 +91,33 @@ class SpreadStrategy:
         return self.grid or (CALL_GRID if self.side == "Bull call" else PUT_GRID)
 
 
+# Market-wide evidence the committee rule needs: SPY's indicator table and the 10-year yield.
+# Filled in by run() (and by the caller for rates). Empty means the committee cannot vote.
+CONTEXT: dict = {}
+
+
+def committee_votes(df, f) -> pd.DataFrame:
+    """One yes/no column per evidence agent, each known at that day's close."""
+    spy, y10 = CONTEXT.get("spy"), CONTEXT.get("y10")
+    v = pd.DataFrame(index=df.index)
+    if spy is None or y10 is None:
+        return v
+    v["Volatility calm"] = f.vol_ratio < 1
+    v["Market in uptrend"] = (spy.vs_sma200 > 0).reindex(df.index).fillna(False)
+    v["Not overbought"] = f.rsi14 < 0.7
+    v["Rates not jumping"] = (y10 - y10.shift(21)).reindex(df.index, method="ffill") < 0.25
+    v["As strong as the market"] = f.ret_63 >= spy.ret_63.reindex(df.index)
+    v["Short-term pullback"] = f.ret_5 < 0
+    return v
+
+
+def _committee(df, f):
+    v = committee_votes(df, f)
+    if v.empty:
+        return pd.Series(False, index=df.index)
+    return _trend(df, f) & v.all(axis=1)
+
+
 def _trend(df, f):
     return f.vs_sma200 > 0
 
@@ -140,6 +167,10 @@ SPREADS = [
     SpreadStrategy("spread_45d", "45-day spread on liquid names (Reddit)", "Bull call",
                    "The small-account approach from r/options: spreads with about 45 days to expiry, at or slightly in the money, in an uptrend.",
                    _trend, grid=((0.0, 0.05), (-0.03, 0.03)), dte=31),
+    SpreadStrategy("spread_committee", "All six agents agree, in-the-money", "Bull call",
+                   "Uptrend, and every evidence agent votes yes: volatility calm, market in an uptrend, not overbought, "
+                   "interest rates not jumping, stock at least as strong as the market, and a short-term pullback.",
+                   _committee, grid=ITM_GRID),
 ]
 BY_ID = {s.id: s for s in SPREADS}
 
@@ -165,6 +196,8 @@ def trades(df: pd.DataFrame, entry: pd.Series, legs: tuple, call: bool, iv: pd.S
 def run(prices: dict, iv_mult: float = IV_MULT, vol_index: dict | None = None):
     """Walk-forward trials: pick the strike pair on the prior five years, score on the era."""
     rows, kept = [], {}
+    if "SPY" in prices:
+        CONTEXT["spy"] = indicators.features(prices["SPY"])
     for t, df in prices.items():
         f = indicators.features(df)
         iv = implied_vol(t, df, vol_index)

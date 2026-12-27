@@ -21,6 +21,7 @@ def main():
     for t in spreads.FOCUS:
         px[t] = sources.prices(t)
     vol_index = sources.vol_indices()
+    spreads.CONTEXT["y10"] = sources.treasury_10y()
     full = {k: spreads.run(px, m, vol_index) for k, m in IV_CASES.items()}
     runs = {k: v[0] for k, v in full.items()}
     trials, kept = full["base"]
