@@ -143,7 +143,8 @@ def test_sentiment_and_expiry():
     assert intel.sentiment("Stock plunges on fraud probe") < 0
     import datetime as dt
     e = intel.next_expiry(dt.date(2026, 12, 24))
-    assert e.weekday() == 4 and (e - dt.date(2026, 12, 24)).days >= 28
+    assert e.weekday() == 4 and 28 <= (e - dt.date(2026, 12, 24)).days <= 34
+    assert 84 <= (intel.next_expiry(dt.date(2026, 12, 24), 63) - dt.date(2026, 12, 24)).days <= 90
 
 
 def test_paper_book_opens_once_and_settles():

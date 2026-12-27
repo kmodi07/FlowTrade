@@ -27,9 +27,9 @@ def strike_step(px: float) -> float:
     return 1 if px < 50 else 2.5 if px < 200 else 5 if px < 500 else 10
 
 
-def next_expiry(day: dt.date) -> dt.date:
-    d = day + dt.timedelta(days=28)
-    return d + dt.timedelta(days=(4 - d.weekday()) % 7)   # first Friday at least four weeks out
+def next_expiry(day: dt.date, trading_days: int = 21) -> dt.date:
+    d = day + dt.timedelta(days=round(trading_days * 4 / 3))
+    return d + dt.timedelta(days=(4 - d.weekday()) % 7)   # first Friday at least that far out
 
 
 class Log:
@@ -153,25 +153,26 @@ def spread_agent(log: Log, px: dict, trials: pd.DataFrame, book: dict, filings: 
         iv = float(spreads.implied_vol(t, df, vol_index).iloc[-1])
         slope = spreads.SKEW["index" if t in spreads.INDEX_FUNDS else "stock"]
         for s in spreads.SPREADS:
-            if s.id == "spread_always" or not bool(s.entry(df, f).fillna(False).iloc[-1]):
+            if s.id == "spread_always" or (s.tickers and t not in s.tickers) \
+                    or not bool(s.entry(df, f).fillna(False).iloc[-1]):
                 continue
             hist = trials[(trials.strategy == s.id) & (trials.ticker == t)]
             if hist.empty:
                 continue
             call = s.side == "Bull call"
-            legs = (spreads.CALL_GRID if call else spreads.PUT_GRID)[int(hist.iloc[-1].leg)]
+            legs = s.legs()[int(hist.iloc[-1].leg)]
             step = strike_step(s0)
             k1 = round(s0 * (1 + legs[0]) / step) * step
             k2 = round(s0 * (1 + legs[1]) / step) * step
             if k1 == k2:
                 k2 = k1 + (step if call else -step)
-            debit = spreads.spread_debit(s0, k1, k2, iv, call, slope) * (1 + spreads.ENTRY_SLIP)
+            debit = spreads.spread_debit(s0, k1, k2, iv, call, slope, s.dte) * (1 + spreads.ENTRY_SLIP)
             width = abs(k2 - k1)
             d = broker.order(t, "buy", 1, round(debit * 100, 2), s.id)
             n, wins = int(hist.n_trades.sum()), int(hist.n_winners.sum())
             ideas.append({
                 "ticker": t, "strategy": s.name, "strategy_id": s.id, "opened": f"{df.index[-1]:%Y-%m-%d}", "side": s.side, "spot": s0, "long": k1, "short": k2,
-                "expiry": next_expiry(df.index[-1].date()).isoformat(), "iv": iv,
+                "expiry": next_expiry(df.index[-1].date(), s.dte).isoformat(), "iv": iv,
                 "debit": debit * 100, "max_profit": (width - debit) * 100,
                 "breakeven": k1 + debit if call else k1 - debit,
                 "hist_trades": n, "hist_hit": wins / n if n else 0.0,

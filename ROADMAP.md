@@ -30,6 +30,13 @@ Result so far: 0 proven, 12 avoid. Every timing rule lost to holding.
 - Real money: an owner decision, never automatic. A 99.999% win rate is not attainable for debit
   spreads; the working bar is PROVEN on real quotes plus a profitable forward paper record.
 
+## Phase 2d: fixes after the losing year, and the live pipeline (done)
+- About 45 variants tested (strikes, expiry length, exits, market and strength filters). None turned
+  the year to 2026-12 positive. Take-profit and stop-loss exits made results worse.
+- Three kept as new strategies: in-the-money strikes, index funds only, three-month expiry. All UNPROVEN.
+  The significance test now counts every variant tried.
+- Live pipeline tab: agents, per-stock evidence-to-trade rows, finished examples.
+
 ## Phase 3: better evidence (next)
 - From 2027-01-05: pull real option chains after the open and reprice the open paper trades.
 - Real option quotes. The largest open weakness: collect daily chains going

@@ -29,6 +29,10 @@ ENTRY_SLIP, EXIT_SLIP = 0.05, 0.02   # share of premium lost to the bid-ask spre
 MIN_TRADES = 3
 CALL_GRID = ((0.0, 0.05), (-0.03, 0.03), (0.02, 0.08))   # long, short strike as % from spot
 PUT_GRID = ((0.0, -0.05), (0.03, -0.03), (-0.02, -0.08))
+ITM_GRID = ((-0.05, 0.0), (-0.08, -0.03))
+# Variants explored on 2026-12-27 while looking for fixes (strikes, expiry lengths, exits, filters).
+# Only three were kept; all 45 count against the significance test.
+EXPLORED_VARIANTS = 45
 
 
 def _cdf(x):
@@ -79,6 +83,12 @@ class SpreadStrategy:
     side: str            # "Bull call" or "Bear put"
     idea: str
     entry: Callable      # (prices, features) -> boolean Series known at each close
+    grid: tuple | None = None       # strike pairs to choose from; default depends on side
+    dte: int = DTE                  # trading days to expiry
+    tickers: frozenset | None = None  # restrict to these symbols; default is the whole focus list
+
+    def legs(self) -> tuple:
+        return self.grid or (CALL_GRID if self.side == "Bull call" else PUT_GRID)
 
 
 def _trend(df, f):
@@ -106,23 +116,34 @@ SPREADS = [
     SpreadStrategy("spread_bear", "Downtrend bear put", "Bear put",
                    "Open a bear put spread while the price is below its 200-day average and falling over the past month.",
                    lambda df, f: (f.vs_sma200 < 0) & (f.ret_21 < 0)),
+    # --- second generation: changes tested after the losing year to 2026-12 ---
+    SpreadStrategy("spread_calm_itm", "Calm uptrend, in-the-money strikes", "Bull call",
+                   "Same entry as the calm-uptrend rule, but the long strike sits 5-8% below the share price. "
+                   "Wins more often for a smaller gain; the stock can slip a little and the trade still pays.",
+                   lambda df, f: _trend(df, f) & (f.vol_ratio < 1), grid=ITM_GRID),
+    SpreadStrategy("spread_index_itm", "Index funds only, calm uptrend, in-the-money", "Bull call",
+                   "The in-the-money calm-uptrend spread on SPY and QQQ only: no single-company shocks.",
+                   lambda df, f: _trend(df, f) & (f.vol_ratio < 1), grid=ITM_GRID, tickers=frozenset(INDEX_FUNDS)),
+    SpreadStrategy("spread_calm_3m", "Calm uptrend, three-month expiry", "Bull call",
+                   "The calm-uptrend spread held for about three months instead of one, giving the trend time to work.",
+                   lambda df, f: _trend(df, f) & (f.vol_ratio < 1), grid=((0.0, 0.05), (-0.05, 0.0)), dte=63),
 ]
 BY_ID = {s.id: s for s in SPREADS}
 
 
 def trades(df: pd.DataFrame, entry: pd.Series, legs: tuple, call: bool, iv: pd.Series,
-           slope: float, iv_mult: float = IV_MULT) -> pd.DataFrame:
+           slope: float, iv_mult: float = IV_MULT, dte: int = DTE) -> pd.DataFrame:
     """Non-overlapping spreads: enter at a close when `entry` is true, hold to expiry."""
     c, vol, ok = df.Close.values, iv.values, entry.fillna(False).values
     rows, i, n = [], 0, len(c)
-    while i + DTE < n:
+    while i + dte < n:
         if ok[i] and vol[i] == vol[i] and vol[i] > 0:
             k1, k2 = c[i] * (1 + legs[0]), c[i] * (1 + legs[1])
-            debit = spread_debit(c[i], k1, k2, vol[i] * iv_mult, call, slope) * (1 + ENTRY_SLIP)
+            debit = spread_debit(c[i], k1, k2, vol[i] * iv_mult, call, slope, dte) * (1 + ENTRY_SLIP)
             if debit > 1e-9:
-                pay = spread_payoff(c[i + DTE], k1, k2, call) * (1 - EXIT_SLIP)
-                rows.append((df.index[i], df.index[i + DTE], pay / debit - 1, debit / abs(k2 - k1)))
-                i += DTE
+                pay = spread_payoff(c[i + dte], k1, k2, call) * (1 - EXIT_SLIP)
+                rows.append((df.index[i], df.index[i + dte], pay / debit - 1, debit / abs(k2 - k1)))
+                i += dte
                 continue
         i += 1
     return pd.DataFrame(rows, columns=["entry", "expiry", "ret", "debit_share"])
@@ -136,10 +157,12 @@ def run(prices: dict, iv_mult: float = IV_MULT, vol_index: dict | None = None):
         iv = implied_vol(t, df, vol_index)
         slope = SKEW["index" if t in INDEX_FUNDS else "stock"]
         for s in SPREADS:
+            if s.tickers and t not in s.tickers:
+                continue
             call = s.side == "Bull call"
-            grid = CALL_GRID if call else PUT_GRID
+            grid = s.legs()
             sig = s.entry(df, f)
-            tr = [trades(df, sig, g, call, iv, slope, iv_mult) for g in grid]
+            tr = [trades(df, sig, g, call, iv, slope, iv_mult, s.dte) for g in grid]
             for e in evaluate.ERAS:
                 lo, hi = pd.Timestamp(f"{e[0]}-01-01"), pd.Timestamp(f"{e[1]}-12-31")
                 tlo = pd.Timestamp(f"{e[0] - evaluate.TRAIN_YEARS}-01-01")

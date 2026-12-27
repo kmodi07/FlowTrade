@@ -24,7 +24,7 @@ def main():
     full = {k: spreads.run(px, m, vol_index) for k, m in IV_CASES.items()}
     runs = {k: v[0] for k, v in full.items()}
     trials, kept = full["base"]
-    book = ledger.build(trials)
+    book = ledger.build(trials, spreads.EXPLORED_VARIANTS)
     for sid, v in book.items():   # extra guard against hindsight stock picks
         idx = trials[(trials.strategy == sid) & trials.ticker.isin(spreads.INDEX_FUNDS)]
         v["index_wins"], v["index_trials"] = int(idx.win.sum()), int(len(idx))
@@ -45,6 +45,17 @@ def main():
     live.pop("px")
     book_trades = paper.update(live["ideas"], px)
     live["paper"] = {"trades": book_trades[::-1][:200], "stats": paper.stats(book_trades)}
+    stamp = live["log"][-1]["time"]
+    today = max(t["opened"] for t in book_trades) if book_trades else ""
+    for t in book_trades:
+        if t["status"] == "open" and t["opened"] == today:
+            live["log"].append({"time": stamp, "agent": "Paper book", "ticker": t["ticker"], "tone": "info",
+                                "text": f"Holding paper trade: {t['strategy']}, {t['side'].lower()} {t['long']:g}/{t['short']:g}, "
+                                        f"cost ${t['debit']:,.0f}, expires {t['expiry']}."})
+        elif t["status"] == "settled":
+            live["log"].append({"time": stamp, "agent": "Paper book", "ticker": t["ticker"],
+                                "tone": "good" if t["pnl"] > 0 else "bad",
+                                "text": f"Settled {t['strategy']}: {'profit' if t['pnl'] > 0 else 'loss'} of ${abs(t['pnl']):,.0f}."})
 
     # The last twelve months of simulated trades, for review.
     since = max(d.index[-1] for d in px.values()) - pd.Timedelta(days=365)
@@ -57,8 +68,19 @@ def main():
                          "wins": int((g.ret > 0).sum()), "avg": float(g.ret.mean()),
                          "best": float(g.ret.max()), "worst": float(g.ret.min())}
                         for k, g in recent.groupby("strategy")],
+        "examples": [],
         "trades": [{"entry": f"{r.entry:%Y-%m-%d}", "expiry": f"{r.expiry:%Y-%m-%d}", "ticker": r.ticker,
                     "strategy": names[r.strategy], "ret": float(r.ret)} for r in recent.head(150).itertuples()]}
+    from flowtrade import indicators  # noqa: E402
+    feats = {t: indicators.features(d) for t, d in px.items()}
+    done = recent[(recent.strategy != "spread_always") & (recent.strategy.map(lambda k: book[k]["verdict"]) != "AVOID")]
+    for r in done.drop_duplicates("ticker").head(9).itertuples():
+        f, d = feats[r.ticker].loc[r.entry], px[r.ticker]
+        row = trials[(trials.strategy == r.strategy) & (trials.ticker == r.ticker)].iloc[-1]
+        live["replay"]["examples"].append({
+            "ticker": r.ticker, "strategy": names[r.strategy], "entry": f"{r.entry:%Y-%m-%d}", "expiry": f"{r.expiry:%Y-%m-%d}",
+            "trend": "uptrend" if f.vs_sma200 > 0 else "downtrend", "vs_sma200": float(f.vs_sma200), "rsi": float(f.rsi14 * 100),
+            "strikes": row.param, "px_in": float(d.Close.loc[r.entry]), "px_out": float(d.Close.loc[r.expiry]), "ret": float(r.ret)})
     (ROOT / "ledger" / "agent_log.jsonl").write_text("".join(json.dumps(r) + "\n" for r in live["log"]))
 
     eras = sorted(trials.era.unique())

@@ -57,6 +57,19 @@ svg .lab{fill:var(--text);font-weight:600}
 .tone{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--text2);margin-right:6px}.tone.good{background:var(--good)}.tone.bad{background:var(--crit)}.tone.warn{background:#fbb315}
 a{color:var(--s1)}.hl{margin:6px 0;font-size:14px}.hl small{color:var(--text2)}
 [hidden]{display:none!important}
+.lane{display:flex;flex-wrap:wrap;gap:6px;align-items:stretch;margin:6px 0 12px}
+.agent{flex:1 1 110px;border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;position:relative;transition:border-color .2s,background .2s}
+.agent b{display:block;font-size:14px}.agent small{display:block;color:var(--text2);font-size:12px}
+.agent.run{border-color:var(--s1);background:color-mix(in srgb,var(--s1) 10%,var(--surface))}
+.agent.done{border-color:var(--good)}
+.agent.run small::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--s1);margin-right:5px;animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.25}}
+.feed{font-size:13px;min-height:118px;border-top:1px solid var(--line);padding-top:8px}
+.feed div{padding:2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.feed div:last-child{font-weight:600}
+#pipe td{vertical-align:top;font-size:13px;min-width:120px}#pipe td.wait{color:var(--text2)}
+#pipe td small{color:var(--text2);display:block}
+@media (prefers-reduced-motion:reduce){.agent.run small::before{animation:none}}
 .note{color:var(--text2);font-size:13px;margin:8px 0 0}
 ul{margin:8px 0 0;padding-left:20px}li{margin-bottom:6px;max-width:80ch}
 </style>
@@ -66,6 +79,26 @@ ul{margin:8px 0 0;padding-left:20px}li{margin-bottom:6px;max-width:80ch}
 <h1>FlowTrade <span class="tag">Paper trading only</span></h1>
 <p class="sub" id="top"></p>
 <nav class="filters" id="tabs"></nav>
+
+<div data-tab="pipeline">
+<section class="card">
+<h2>Agents at work <span class="tag" id="livetag"></span></h2>
+<p class="sub" id="pipesub"></p>
+<div class="lane" id="lane"></div>
+<div class="feed" id="feed" aria-live="polite"></div>
+<div class="filters"><button id="replaybtn">Replay this run</button></div>
+</section>
+<section class="card">
+<h2>From evidence to trade, stock by stock</h2>
+<p class="sub">Each row fills in as the agents report: what the news and the chart say, whether a rule fired, the paper trade opened, and its result.</p>
+<div class="scroll"><table id="pipe"></table></div>
+</section>
+<section class="card">
+<h2>Finished examples from the past year</h2>
+<p class="sub">The most recent completed simulated trade for each stock, start to finish. Past headlines are not available from free feeds, so these show the chart evidence only.</p>
+<div class="scroll"><table id="examples"></table></div>
+</section>
+</div>
 
 <div data-tab="spreads">
 <p class="lead" id="slead"></p>
@@ -272,8 +305,8 @@ render();
 
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const sp=x=>(x>=0?'+':'')+(x*100).toFixed(1)+'%';
-let tab='spreads', ssel=null, agentFilter='All';
-const TABS=[['spreads','Debit spreads'],['agents','Agents'],['intel','Market intel'],['rules','Stock timing rules']];
+let tab='pipeline', ssel=null, agentFilter='All';
+const TABS=[['pipeline','Live pipeline'],['spreads','Debit spreads'],['agents','Agents'],['intel','Market intel'],['rules','Stock timing rules']];
 function drawTabs(){
  $('#tabs').innerHTML=TABS.map(t=>`<button data-t="${t[0]}" aria-pressed="${tab===t[0]}">${t[1]}</button>`).join('');
  document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;drawTabs();if(tab==='rules')render()});
@@ -337,8 +370,44 @@ function drawIntel(){
  $('#ratesub').textContent=(L.rates.y10?`10-year Treasury yield ${L.rates.y10.toFixed(2)}% (${L.rates.date}). `:'')+'Source: BBC Business. Tone is a simple word count, not a forecast.';
  $('#market').innerHTML='<tbody>'+L.news.market.map(i=>`<tr><td style="white-space:nowrap;color:var(--text2)">${i.time}</td><td><a href="${esc(i.link)}" target="_blank" rel="noopener">${esc(i.title)}</a></td></tr>`).join('')+'</tbody>';
 }
-if(L){drawTabs();drawSpreads();drawAgents();drawIntel()}else{tab='rules';document.querySelectorAll('[data-tab]').forEach(d=>d.hidden=d.dataset.tab!=='rules')}
-if(location.protocol.startsWith('http'))setTimeout(()=>location.reload(),60000);
+/* ---------- live pipeline ---------- */
+const AGENTS=['Prices','Technicals','News','Filings','Rates','Spreads','Gate','Paper book'];
+const JOB={Prices:'Loads prices',Technicals:'Reads the chart',News:'Scores headlines',Filings:'Checks SEC filings',Rates:'Tracks interest rates',Spreads:'Applies entry rules',Gate:'Checks the ledger','Paper book':'Records trades'};
+let timer=null;
+function pipeState(upto){
+ const seen=L.log.slice(0,upto),cur=seen.length?seen[seen.length-1].agent:null,done=new Set(seen.map(r=>r.agent));
+ const finished=upto>=L.log.length;
+ $('#lane').innerHTML=AGENTS.map(a=>{const n=seen.filter(r=>r.agent===a).length,st=finished||(done.has(a)&&a!==cur)?'done':a===cur?'run':'';
+  return `<div class="agent ${st}"><b>${a}</b><small>${st==='run'?'Working…':st==='done'?`Done · ${n} findings`:'Waiting'}</small><small>${JOB[a]}</small></div>`}).join('');
+ $('#feed').innerHTML=seen.slice(-5).map(r=>`<div><span class="tone ${r.tone}"></span><b>${r.agent}</b> · ${r.ticker}: ${esc(r.text)}</div>`).join('');
+ const has=(a,t)=>seen.some(r=>r.agent===a&&r.ticker===t),w='<td class="wait">waiting…</td>';
+ $('#pipe').innerHTML='<thead><tr><th>Stock</th><th>1. News</th><th>2. Chart</th><th>3. Filings</th><th>4. Decision</th><th>5. Paper trade</th><th>6. Result</th></tr></thead><tbody>'+L.spreads.tickers.filter(t=>L.last[t]).map(t=>{
+  const n=L.news.tickers[t],k=L.technicals[t],f=L.filings[t],ideas=L.ideas.filter(i=>i.ticker===t),tr=L.paper.trades.filter(x=>x.ticker===t);
+  const open=tr.filter(x=>x.status==='open'),set=tr.filter(x=>x.status==='settled');
+  return `<tr><td><b>${t}</b><small>${L.last[t].close.toFixed(2)}</small></td>`+
+  (has('News',t)&&n?`<td>${n.score>1?'Positive':n.score<-1?'Negative':'Mixed'} tone<small>${esc(n.items[0]?n.items[0].title.slice(0,70)+'…':'')}</small></td>`:w)+
+  (has('Technicals',t)?`<td>${k.trend==='uptrend'?'Uptrend':'Downtrend'}, RSI ${k.rsi14.toFixed(0)}<small>${sp(k.vs_sma200)} vs 200-day; MACD ${k.macd}</small></td>`:w)+
+  (has('Filings',t)?`<td>${f.earnings_in_window?'⚠ Results due '+f.next_earnings_est:'No results due soon'}<small>${f.insider_90d} insider filings, 90 days</small></td>`:f?w:'<td class="wait">Fund: no filings</td>')+
+  (has('Spreads',t)||(finished&&!ideas.length)||upto>L.log.findIndex(r=>r.agent==='Gate')&&L.log.findIndex(r=>r.agent==='Gate')>=0?(ideas.length?`<td>${ideas.length} rule${ideas.length>1?'s':''} fired<small>${ideas.map(i=>esc(i.strategy)).join('; ')}</small></td>`:'<td>No rule fired<small>No trade today</small></td>'):w)+
+  (has('Paper book',t)||finished?(open.length?`<td>${open.length} open<small>${open.slice(0,3).map(x=>`${x.long}/${x.short} for ${money(x.debit)}`).join('; ')}${open.length>3?'…':''}</small></td>`:ideas.length?'<td>Refused<small>strategy is on the avoid list</small></td>':'<td>None</td>'):w)+
+  (finished?(set.length?`<td>${set.filter(x=>x.pnl>0).length} of ${set.length} profitable<small>net ${money(set.reduce((a,x)=>a+x.pnl,0))}</small></td>`:open.length?`<td>Pending<small>settles ${open[0].expiry}</small></td>`:'<td>—</td>'):w)+'</tr>'}).join('')+'</tbody>';
+}
+function playPipeline(instant){
+ clearInterval(timer);let i=instant?L.log.length:0;pipeState(i);
+ if(instant)return;
+ timer=setInterval(()=>{i++;pipeState(i);if(i>=L.log.length)clearInterval(timer)},140);
+}
+function drawPipeline(){
+ const http=location.protocol.startsWith('http');
+ $('#livetag').textContent=http?'Live: checks for a new run every 30 seconds':'Snapshot';
+ $('#pipesub').textContent=`Run of ${L.time}: ${AGENTS.length} agents, ${L.log.length} findings. `+(http?'This page updates by itself when the agents run again.':'This is a replay of that run. Start the live server (python -m flowtrade.live) for automatic updates.');
+ $('#replaybtn').onclick=()=>playPipeline(false);
+ $('#examples').innerHTML='<thead><tr><th>Stock</th><th>Chart at entry</th><th>Rule that fired</th><th>Trade</th><th>Opened</th><th>Expired</th><th class="n">Share price</th><th class="n">Result</th></tr></thead><tbody>'+L.replay.examples.map(e=>`<tr><td><b>${e.ticker}</b></td><td>${e.trend}, ${sp(e.vs_sma200)} vs 200-day, RSI ${e.rsi.toFixed(0)}</td><td>${esc(e.strategy)}</td><td>Strikes ${e.strikes} from price</td><td>${e.entry}</td><td>${e.expiry}</td><td class="n">${e.px_in.toFixed(2)} → ${e.px_out.toFixed(2)}</td><td class="n"><span class="tone ${e.ret>0?'good':'bad'}"></span><b>${sp(e.ret)}</b></td></tr>`).join('')+'</tbody>';
+ playPipeline(matchMedia('(prefers-reduced-motion:reduce)').matches);
+ if(http)setInterval(()=>fetch('live.json',{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j.time!==L.time)location.reload()}).catch(()=>{}),30000);
+}
+if(L){drawTabs();drawPipeline();drawSpreads();drawAgents();drawIntel()}else{tab='rules';document.querySelectorAll('[data-tab]').forEach(d=>d.hidden=d.dataset.tab!=='rules')}
+
 
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change',render);
 </script>

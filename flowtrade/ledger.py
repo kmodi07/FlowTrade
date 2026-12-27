@@ -61,15 +61,17 @@ def verdict(trials: pd.DataFrame, n_strategies: int) -> dict:
         if out["win_rate"] < WIN_HI:
             reasons.append(f"Win rate {out['win_rate']:.0%} is below the {WIN_HI:.0%} bar.")
         elif p_good >= ALPHA:
-            reasons.append("Win rate is not significant after correcting for multiple strategies.")
+            reasons.append("Win rate is not significant after correcting for the number of strategies and variants tried.")
         if out["eras_won"] < need:
             reasons.append(f"Won only {out['eras_won']} of {len(eras)} eras; not consistent enough.")
     return {**out, "verdict": v, "p_adj": float(p_good if v != AVOID else p_bad), "reasons": reasons}
 
 
-def build(trials: pd.DataFrame) -> dict:
+def build(trials: pd.DataFrame, extra_tests: int = 0) -> dict:
+    """`extra_tests` counts variants that were tried and discarded, so that the
+    significance test is corrected for everything looked at, not just what was kept."""
     ids = sorted(trials.strategy.unique())
-    return {sid: verdict(trials[trials.strategy == sid], len(ids)) for sid in ids}
+    return {sid: verdict(trials[trials.strategy == sid], len(ids) + extra_tests) for sid in ids}
 
 
 def save(ledger: dict, meta: dict, path: pathlib.Path = LEDGER_PATH) -> None:

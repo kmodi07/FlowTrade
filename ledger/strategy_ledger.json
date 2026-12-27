@@ -168,9 +168,9 @@
       "index_trials": 9,
       "index_wins": 6,
       "median_ret": 0.03831512445597434,
-      "p_adj": 0.34605112357530743,
+      "p_adj": 1.0,
       "reasons": [
-        "Win rate is not significant after correcting for multiple strategies.",
+        "Win rate is not significant after correcting for the number of strategies and variants tried.",
         "Won only 3 of 6 eras; not consistent enough."
       ],
       "trials": 37,
@@ -185,7 +185,7 @@
       "index_trials": 9,
       "index_wins": 4,
       "median_ret": -0.19196303748503296,
-      "p_adj": 0.03965844464255497,
+      "p_adj": 0.3116020650486462,
       "reasons": [
         "The median trial lost money after costs."
       ],
@@ -201,9 +201,9 @@
       "index_trials": 9,
       "index_wins": 6,
       "median_ret": 0.04386243147921999,
-      "p_adj": 0.6570954564958811,
+      "p_adj": 1.0,
       "reasons": [
-        "Win rate is not significant after correcting for multiple strategies.",
+        "Win rate is not significant after correcting for the number of strategies and variants tried.",
         "Won only 2 of 6 eras; not consistent enough."
       ],
       "trials": 37,
@@ -218,14 +218,65 @@
       "index_trials": 9,
       "index_wins": 7,
       "median_ret": 0.06218824878228157,
-      "p_adj": 0.008971227973233908,
+      "p_adj": 0.070488219789695,
       "reasons": [
+        "Win rate is not significant after correcting for the number of strategies and variants tried.",
         "Won only 4 of 6 eras; not consistent enough."
       ],
       "trials": 37,
       "verdict": "UNPROVEN",
       "win_rate": 0.7567567567567568,
       "wins": 28
+    },
+    "spread_calm_3m": {
+      "eras": 6,
+      "eras_lost": 1,
+      "eras_won": 4,
+      "index_trials": 9,
+      "index_wins": 7,
+      "median_ret": 0.04079960375730673,
+      "p_adj": 1.0,
+      "reasons": [
+        "Win rate is not significant after correcting for the number of strategies and variants tried.",
+        "Won only 4 of 6 eras; not consistent enough."
+      ],
+      "trials": 37,
+      "verdict": "UNPROVEN",
+      "win_rate": 0.6756756756756757,
+      "wins": 25
+    },
+    "spread_calm_itm": {
+      "eras": 6,
+      "eras_lost": 0,
+      "eras_won": 4,
+      "index_trials": 9,
+      "index_wins": 9,
+      "median_ret": 0.04170763527614479,
+      "p_adj": 0.070488219789695,
+      "reasons": [
+        "Win rate is not significant after correcting for the number of strategies and variants tried.",
+        "Won only 4 of 6 eras; not consistent enough."
+      ],
+      "trials": 37,
+      "verdict": "UNPROVEN",
+      "win_rate": 0.7567567567567568,
+      "wins": 28
+    },
+    "spread_index_itm": {
+      "eras": 5,
+      "eras_lost": 0,
+      "eras_won": 5,
+      "index_trials": 9,
+      "index_wins": 9,
+      "median_ret": 0.0635033017448222,
+      "p_adj": 0.107421875,
+      "reasons": [
+        "Win rate is not significant after correcting for the number of strategies and variants tried."
+      ],
+      "trials": 9,
+      "verdict": "UNPROVEN",
+      "win_rate": 1.0,
+      "wins": 9
     },
     "spread_momentum": {
       "eras": 6,
@@ -234,9 +285,9 @@
       "index_trials": 9,
       "index_wins": 6,
       "median_ret": 0.027995908425652,
-      "p_adj": 0.16460859603830613,
+      "p_adj": 1.0,
       "reasons": [
-        "Win rate is not significant after correcting for multiple strategies.",
+        "Win rate is not significant after correcting for the number of strategies and variants tried.",
         "Won only 3 of 6 eras; not consistent enough."
       ],
       "trials": 37,
@@ -253,7 +304,7 @@
       "median_ret": 0.08455538426739465,
       "p_adj": 1.0,
       "reasons": [
-        "Win rate is not significant after correcting for multiple strategies.",
+        "Win rate is not significant after correcting for the number of strategies and variants tried.",
         "Won only 4 of 6 eras; not consistent enough."
       ],
       "trials": 37,
@@ -270,7 +321,7 @@
       "median_ret": 0.02963459690009797,
       "p_adj": 1.0,
       "reasons": [
-        "Win rate is not significant after correcting for multiple strategies.",
+        "Win rate is not significant after correcting for the number of strategies and variants tried.",
         "Won only 3 of 6 eras; not consistent enough."
       ],
       "trials": 37,
