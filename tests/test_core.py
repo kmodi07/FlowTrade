@@ -201,3 +201,16 @@ def test_council_logs_hypotheses_and_survives_a_missing_member(tmp_path, monkeyp
     log = council.discuss(book, fake)
     assert [(r["member"], r["status"]) for r in log] == [("ChatGPT", "hypothesis"), ("Grok", "unavailable")]
     assert len((tmp_path / "c.jsonl").read_text().splitlines()) == 2
+
+
+def test_desk_replay_balance_reconciles():
+    import json, pathlib
+    p = pathlib.Path(__file__).resolve().parents[1] / "dashboard" / "live.json"
+    if not p.exists() or "desk" not in json.loads(p.read_text()):
+        pytest.skip("no desk replay built yet")
+    d = json.loads(p.read_text())["desk"]
+    assert len(d["equity"]) == len(d["days"]) == len(d["control"])
+    assert d["equity"][-1] == pytest.approx(d["start"] + sum(t["pnl"] for t in d["trades"]), abs=0.5)
+    assert all(t["debit"] <= d["max_cost"] and len(t["vals"]) == t["x"] - t["e"] + 1 for t in d["trades"])
+    if d["killed"] is not None:
+        assert all(t["e"] < d["killed"] for t in d["trades"])

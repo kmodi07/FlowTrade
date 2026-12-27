@@ -43,6 +43,14 @@ Result so far: 0 proven, 12 avoid. Every timing rule lost to holding.
 - `flowtrade/council.py`: ChatGPT and Grok review the ledger and each other. Waiting on API keys
   (network secrets for api.openai.com and api.x.ai). Their proposals are hypotheses until tested.
 
+## Phase 2f: trading desk replay and fact-check (done)
+- `flowtrade/desk.py`: past years replayed day by day with $100,000; first attempt (every signal)
+  against an after-lessons rule book (one spread per stock, 15% premium cap), plus a no-analysis control.
+- Finding: the new rules cut the swings sharply but beat the control in only 4 of 9 earlier years.
+- Lessons that held in both periods: rising volatility at entry loses; RSI below 40 in an uptrend wins.
+  Next: code these as rules and test on pre-2017 history, which has not been used for them.
+- $100 to $2,000 ladder: reached in about 5% of 610 historical starts; lost the stake in about 95%.
+
 ## Phase 3: better evidence (next)
 - From 2027-01-05: pull real option chains after the open and reprice the open paper trades.
 - Real option quotes. The largest open weakness: collect daily chains going

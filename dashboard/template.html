@@ -59,6 +59,17 @@ svg .lab{fill:var(--text);font-weight:600}
 .tone{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--text2);margin-right:6px}.tone.good{background:var(--good)}.tone.bad{background:var(--crit)}.tone.warn{background:#fbb315}
 a{color:var(--s1)}.hl{margin:6px 0;font-size:14px}.hl small{color:var(--text2)}
 [hidden]{display:none!important}
+.livedot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--good);margin-right:8px;animation:pulse 1.2s infinite}
+.livedot.off{background:var(--text2);animation:none}
+.tape{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;margin:8px 0 14px;font-variant-numeric:tabular-nums}
+.tape span b{margin-right:4px}.up{color:var(--good)}.dn{color:var(--crit)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:0 18px}
+.feed.tall{min-height:330px;max-height:330px;overflow:hidden;border-top:0;padding-top:0}
+.feed.tall div{white-space:normal;font-weight:400!important;padding:4px 0;border-bottom:1px solid var(--line)}
+.feed.tall small{color:var(--text2);margin-right:6px}
+#dk-pos td,#dk-pos th{font-size:13px}.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--text2)}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+button.on{background:var(--text);color:var(--bg,#fff)}
 .lane{display:flex;flex-wrap:wrap;gap:6px;align-items:stretch;margin:6px 0 12px}
 .agent{flex:1 1 110px;border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;position:relative;transition:border-color .2s,background .2s}
 .agent b{display:block;font-size:14px}.agent small{display:block;color:var(--text2);font-size:12px}
@@ -80,10 +91,41 @@ ul{margin:8px 0 0;padding-left:20px}li{margin-bottom:6px;max-width:80ch}
 <main>
 <h1>FlowTrade <span class="tag">Paper trading only</span></h1>
 <p class="sub" id="top"></p>
-<div class="tiles" id="balance"></div>
 <nav class="filters" id="tabs"></nav>
 
+<div data-tab="desk">
+<section class="card">
+<h2><span class="livedot" id="dk-dot"></span>Trading desk <span class="tag" id="dk-status"></span></h2>
+<p class="sub">Replay of the past twelve months, one trading day at a time, starting with $100,000 of paper money. Each decision uses only what was known that day; the result appears when the spread expires. Option prices are modelled. No real orders.</p>
+<div class="filters"><button id="dk-play">Pause</button><button data-sp="320" class="dk-sp">1×</button><button data-sp="110" class="dk-sp">3×</button><button data-sp="35" class="dk-sp">10×</button><button id="dk-restart">Restart</button></div>
+<div class="tape" id="dk-tape"></div>
+<div class="tiles" id="dk-tiles"></div>
+<div class="lane" id="dk-lane"></div>
+<div class="legend" id="dk-legend"></div>
+<svg id="dk-chart" viewBox="0 0 960 300" role="img" aria-label="Replay balance over the past twelve months"></svg>
+</section>
+<div class="two">
+<section class="card"><h2>Open positions</h2><div class="scroll"><table id="dk-pos"></table></div></section>
+<section class="card"><h2>Activity</h2><div class="feed tall" id="dk-feed" aria-live="off"></div></section>
+</div>
+<section class="card">
+<h2>Fact-check: what the first attempt got wrong</h2>
+<p class="sub" id="dk-fact"></p>
+<div class="scroll"><table id="dk-years"></table></div>
+</section>
+<section class="card">
+<h2>Lessons: evidence at entry against what happened</h2>
+<p class="sub">Every trade the rules wanted, grouped by what the agents saw when they opened it. A lesson only counts if it holds in both periods.</p>
+<div class="scroll"><table id="dk-lessons"></table></div>
+</section>
+<section class="card">
+<h2>The $100 to $2,000 plan, tested</h2>
+<p class="sub" id="dk-ladder"></p>
+</section>
+</div>
+
 <div data-tab="pipeline">
+<div class="tiles" id="balance"></div>
 <section class="card">
 <h2>Agents at work <span class="tag" id="livetag"></span></h2>
 <p class="sub" id="pipesub"></p>
@@ -313,8 +355,8 @@ render();
 
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const sp=x=>(x>=0?'+':'')+(x*100).toFixed(1)+'%';
-let tab='pipeline', ssel=null, agentFilter='All';
-const TABS=[['pipeline','Live pipeline'],['spreads','Debit spreads'],['agents','Agents'],['intel','Market intel'],['rules','Stock timing rules']];
+let tab='desk', ssel=null, agentFilter='All';
+const TABS=[['desk','Trading desk'],['pipeline','Today'],['spreads','Debit spreads'],['agents','Agents'],['intel','Market intel'],['rules','Stock timing rules']];
 function drawTabs(){
  $('#tabs').innerHTML=TABS.map(t=>`<button data-t="${t[0]}" aria-pressed="${tab===t[0]}">${t[1]}</button>`).join('');
  document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;drawTabs();if(tab==='rules')render()});
@@ -378,6 +420,53 @@ function drawIntel(){
  $('#ratesub').textContent=(L.rates.y10?`10-year Treasury yield ${L.rates.y10.toFixed(2)}% (${L.rates.date}). `:'')+'Source: BBC Business. Tone is a simple word count, not a forecast.';
  $('#market').innerHTML='<tbody>'+L.news.market.map(i=>`<tr><td style="white-space:nowrap;color:var(--text2)">${i.time}</td><td><a href="${esc(i.link)}" target="_blank" rel="noopener">${esc(i.title)}</a></td></tr>`).join('')+'</tbody>';
 }
+/* ---------- trading desk replay ---------- */
+const usd=x=>(x<0?'-':'')+'$'+Math.abs(x).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const sgn=x=>(x<0?'-':'+')+'$'+Math.abs(x).toLocaleString('en-US',{maximumFractionDigits:0});
+function drawDesk(){
+ const K=L.desk,N=K.days.length,W=960,H=300,m={l:70,r:150,t:14,b:26};
+ const SER=[['equity','After lessons (this account)','--s1',K.equity],['v1','First attempt','--s2',K.v1.equity],['control','Control: a spread every month, no analysis','--s3',K.control]];
+ const all=SER.flatMap(s=>s[3]).concat(K.start),lo=Math.min(...all)*0.99,hi=Math.max(...all)*1.01;
+ const x=i=>m.l+i/(N-1)*(W-m.l-m.r),y=v=>m.t+(hi-v)/(hi-lo)*(H-m.t-m.b);
+ const STAGES=['Prices','Technicals','Debate','Gate','Risk','Paper book'];
+ let i=0,speed=320,run=!matchMedia('(prefers-reduced-motion:reduce)').matches,t=null,feed=[];
+ $('#dk-legend').innerHTML=SER.map(s=>`<span><i style="background:var(${s[2]})"></i>${s[1]}</span>`).join('');
+ function frame(){
+  const d=K.days[i],eq=K.equity[i],ch=eq-K.start,open=K.trades.filter(q=>q.e<=i&&i<q.x),done=K.trades.filter(q=>q.x<=i);
+  const ev=K.events[i]||[];if(ev.length)feed=ev.map(e=>({...e,d})).reverse().concat(feed).slice(0,9);
+  const killed=K.killed!==null&&i>=K.killed;
+  $('#dk-status').textContent=(i>=N-1?'Replay finished: restarting shortly':run?'Running':'Paused')+' · '+d+' · day '+(i+1)+' of '+N;
+  $('#dk-dot').className='livedot'+(run&&i<N-1?'':' off');
+  $('#dk-tape').innerHTML=Object.keys(K.px).map(k=>{const p=K.px[k][i],q=K.px[k][Math.max(0,i-1)],c=p/q-1;return `<span><b>${k}</b>${p.toFixed(2)} <span class="${c>=0?'up':'dn'}">${c>=0?'▲':'▼'}${Math.abs(c*100).toFixed(1)}%</span></span>`}).join('');
+  $('#dk-tiles').innerHTML=`<div class="tile big"><b>${usd(K.start)}</b><span>Starting balance</span></div>
+  <div class="tile big"><b>${usd(eq)}</b><span>Balance on ${d}</span><span class="delta"><span class="tone ${ch>=0?'good':'bad'}"></span>${ch>=0?'▲ up':'▼ down'} ${usd(Math.abs(ch))} (${sp(ch/K.start)})</span></div>
+  <div class="tile"><b>${open.length}</b><span>Open spreads, ${usd(open.reduce((a,q)=>a+q.vals[i-q.e],0))} value</span></div>
+  <div class="tile"><b>${done.filter(q=>q.pnl>0).length} of ${done.length}</b><span>Finished trades that made money</span></div>
+  <div class="tile"><b>${killed?'Tripped':'Armed'}</b><span>Kill switch at ${usd(K.start*K.kill_level)}</span></div>`;
+  const act=new Set(ev.map(e=>e.a));
+  $('#dk-lane').innerHTML=STAGES.map((a,j)=>`<div class="agent ${j<2||act.has(a)?'run':''}"><b>${a}</b><small>${j<2?'Reading '+d:act.has(a)?ev.filter(e=>e.a===a).length+' action'+(ev.filter(e=>e.a===a).length>1?'s':''):'Watching'}</small></div>`).join('');
+  let h=`<line class="grid" x1="${m.l}" x2="${W-m.r}" y1="${y(K.start)}" y2="${y(K.start)}" stroke-dasharray="4 4"/><text x="${m.l-8}" y="${y(K.start)+4}" text-anchor="end">${money(K.start)}</text><text x="${m.l-8}" y="${y(hi)+10}" text-anchor="end">${money(hi)}</text><text x="${m.l-8}" y="${y(lo)}" text-anchor="end">${money(lo)}</text><text x="${m.l}" y="${H-6}">${K.days[0]}</text><text x="${W-m.r}" y="${H-6}" text-anchor="end">${K.days[N-1]}</text>`;
+  const ends=SER.map(s=>({s,v:s[3][i],yy:y(s[3][i])})).sort((a,b)=>a.yy-b.yy);for(let k=1;k<ends.length;k++)if(ends[k].yy-ends[k-1].yy<14)ends[k].yy=ends[k-1].yy+14;
+  SER.slice().reverse().forEach(s=>{h+=`<path d="${s[3].slice(0,i+1).map((v,k)=>(k?'L':'M')+x(k).toFixed(1)+' '+y(v).toFixed(1)).join('')}" fill="none" stroke="var(${s[2]})" stroke-width="${s[0]==='equity'?2.5:1.5}"/>`});
+  ends.forEach(e=>{h+=`<circle cx="${x(i)}" cy="${y(e.v)}" r="4" fill="var(${e.s[2]})" stroke="var(--surface)" stroke-width="2"/><text class="lab" x="${x(i)+9}" y="${e.yy+4}">${money(e.v)} ${e.s[0]==='equity'?'this account':e.s[0]==='v1'?'first attempt':'control'}</text>`});
+  if(killed)h+=`<line class="grid" x1="${x(K.killed)}" x2="${x(K.killed)}" y1="${m.t}" y2="${H-m.b}"/><text x="${x(K.killed)-6}" y="${m.t+10}" text-anchor="end">kill switch</text>`;
+  $('#dk-chart').innerHTML=h;
+  $('#dk-pos').innerHTML='<thead><tr><th>Stock</th><th>Strategy</th><th>Strikes</th><th class="n">Cost</th><th class="n">Value</th><th class="n">Profit or loss</th><th class="n">Days left</th></tr></thead><tbody>'+(open.length?open.map(q=>{const v=q.vals[i-q.e],pl=v-q.debit;return `<tr><td><b>${q.t}</b></td><td>${esc(q.s)}</td><td>${q.k1}/${q.k2}</td><td class="n">${money(q.debit)}</td><td class="n">${money(v)}</td><td class="n"><span class="tone ${pl>=0?'good':'bad'}"></span>${sgn(pl)}</td><td class="n">${q.x-i}</td></tr>`}).join(''):'<tr><td colspan="7">No open positions.</td></tr>')+'</tbody>';
+  $('#dk-feed').innerHTML=feed.map(e=>`<div><small>${e.d}</small><span class="tone ${e.tone}"></span><b>${e.a}</b> · ${e.t}: ${esc(e.text)}</div>`).join('')||'<div>Waiting for the first signal…</div>';
+ }
+ function go(){clearTimeout(t);if(!run)return;t=setTimeout(()=>{if(i>=N-1){i=0;feed=[]}else i++;frame();t=setTimeout(go,i>=N-1?9000:0)},speed)}
+ $('#dk-play').onclick=()=>{run=!run;$('#dk-play').textContent=run?'Pause':'Play';frame();go()};
+ $('#dk-restart').onclick=()=>{i=0;feed=[];frame();go()};
+ document.querySelectorAll('.dk-sp').forEach(b=>b.onclick=()=>{speed=+b.dataset.sp;document.querySelectorAll('.dk-sp').forEach(q=>q.classList.toggle('on',q===b));go()});
+ document.querySelector('.dk-sp').classList.add('on');$('#dk-play').textContent=run?'Pause':'Play';if(!run)i=N-1;frame();go();
+ const Y=K.years,b2=Y.filter(r=>r.v2>r.control).length,sk=K.v1.skipped;
+ $('#dk-fact').innerHTML=`<b>First attempt:</b> every rule that fired opened a trade, so one stock often carried five or six copies of the same bet. In the past twelve months it fell to ${usd(K.v1.equity[N-1])} and the kill switch stopped it on day ${K.v1.killed+1}. <b>Lesson applied:</b> one open spread per stock and at most ${(K.max_at_risk*100).toFixed(0)}% of the balance at risk. That version ended at ${usd(K.equity[N-1])}; the control ended at ${usd(K.control[N-1])}. Because the lesson came from this year, the fair test is the earlier years below: the new rules made the swings much smaller but beat the control in only ${b2} of ${Y.length} years. They control risk; they do not yet add an edge.`;
+ $('#dk-years').innerHTML='<thead><tr><th>Year (each starts at $100,000)</th><th class="n">First attempt</th><th class="n">lowest point</th><th class="n">After lessons</th><th class="n">lowest point</th><th class="n">Control</th></tr></thead><tbody>'+Y.map(r=>`<tr><td>${r.year}</td><td class="n">${money(r.v1)}</td><td class="n">${money(r.v1_low)}</td><td class="n"><b>${money(r.v2)}</b></td><td class="n">${money(r.v2_low)}</td><td class="n">${money(r.control)}</td></tr>`).join('')+'</tbody>';
+ const Ls=K.lessons,c=o=>o.n?`<td class="n">${o.n}</td><td class="n">${(o.hit*100).toFixed(0)}%</td><td class="n"><span class="tone ${o.avg>=0?'good':'bad'}"></span>${sp(o.avg)}</td>`:'<td class="n">0</td><td></td><td></td>';
+ $('#dk-lessons').innerHTML=`<thead><tr><th>What the agents saw at entry</th><th class="n">Trades, past year</th><th class="n">made money</th><th class="n">average</th><th class="n">Trades, ${Ls.earlier_span}</th><th class="n">made money</th><th class="n">average</th></tr></thead><tbody>`+[['all','All trades'],...Object.entries(Ls.labels)].map(([k,n])=>`<tr><td>${n}</td>${c(Ls.recent[k])}${c(Ls.earlier[k])}</tr>`).join('')+'</tbody>';
+ const A=K.ladder[0],B=K.ladder[1],pc=(a,b)=>(a/b*100).toFixed(1)+'%';
+ $('#dk-ladder').innerHTML=`Start with $100, one trade at a time, stop at $2,000. Started on ${A.runs} different dates since 2017 using every trade the rules produced: putting the whole balance into each trade reached $2,000 in <b>${A.reached} runs (${pc(A.reached,A.runs)})</b> and fell below $25 in <b>${A.bust} (${pc(A.bust,A.runs)})</b>. Putting in half each time: reached in ${B.reached} (${pc(B.reached,B.runs)}), fell below $25 in ${B.bust} (${pc(B.bust,B.runs)}). This assumes a spread of any size can be bought, which flatters the plan. On this evidence the plan loses the $100 about 19 times in 20.`;
+}
 /* ---------- balance ---------- */
 function drawBalance(){
  const A=L.paper.account,up=A.change>=0,m2=x=>(x<0?'-':'')+'$'+Math.abs(x).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -431,7 +520,7 @@ function drawPipeline(){
  playPipeline(matchMedia('(prefers-reduced-motion:reduce)').matches);
  if(http)setInterval(()=>fetch('live.json',{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j.time!==L.time)location.reload()}).catch(()=>{}),30000);
 }
-if(L){drawTabs();drawBalance();drawPipeline();drawSpreads();drawAgents();drawIntel()}else{tab='rules';document.querySelectorAll('[data-tab]').forEach(d=>d.hidden=d.dataset.tab!=='rules')}
+if(L){drawTabs();drawDesk();drawBalance();drawPipeline();drawSpreads();drawAgents();drawIntel()}else{tab='rules';document.querySelectorAll('[data-tab]').forEach(d=>d.hidden=d.dataset.tab!=='rules')}
 
 
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change',render);

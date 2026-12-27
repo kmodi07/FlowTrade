@@ -167,7 +167,7 @@
       "eras_won": 3,
       "index_trials": 9,
       "index_wins": 6,
-      "median_ret": 0.03831512445597434,
+      "median_ret": 0.03831520806483793,
       "p_adj": 1.0,
       "reasons": [
         "Win rate is not significant after correcting for the number of strategies and variants tried.",
