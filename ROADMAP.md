@@ -51,6 +51,10 @@ Result so far: 0 proven, 12 avoid. Every timing rule lost to holding.
   Next: code these as rules and test on pre-2017 history, which has not been used for them.
 - $100 to $2,000 ladder: reached in about 5% of 610 historical starts; lost the stake in about 95%.
 
+## Phase 2g: Reddit-derived rules (done)
+- Four ideas coded and tested: weekly lottery ticket (AVOID), one-week directional (AVOID),
+  buy the dip (UNPROVEN), 45-day spread (UNPROVEN). Same-day (0DTE) trades need intraday data and are untested.
+
 ## Phase 3: better evidence (next)
 - From 2027-01-05: pull real option chains after the open and reprice the open paper trades.
 - Real option quotes. The largest open weakness: collect daily chains going

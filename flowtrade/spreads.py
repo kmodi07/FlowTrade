@@ -32,7 +32,7 @@ PUT_GRID = ((0.0, -0.05), (0.03, -0.03), (-0.02, -0.08))
 ITM_GRID = ((-0.05, 0.0), (-0.08, -0.03))
 # Variants explored on 2026-12-27 while looking for fixes (strikes, expiry lengths, exits, filters).
 # Only three were kept; all 45 count against the significance test.
-EXPLORED_VARIANTS = 45
+EXPLORED_VARIANTS = 49
 
 
 def _cdf(x):
@@ -127,6 +127,19 @@ SPREADS = [
     SpreadStrategy("spread_calm_3m", "Calm uptrend, three-month expiry", "Bull call",
                    "The calm-uptrend spread held for about three months instead of one, giving the trend time to work.",
                    lambda df, f: _trend(df, f) & (f.vol_ratio < 1), grid=((0.0, 0.05), (-0.05, 0.0)), dte=63),
+    # --- ideas commonly credited on Reddit for fast gains, stated as testable rules ---
+    SpreadStrategy("spread_lotto", "Weekly lottery ticket (Reddit)", "Bull call",
+                   "A cheap one-week spread well above the share price, bought in an uptrend. Small cost, large payoff if the stock jumps.",
+                   _trend, grid=((0.03, 0.06), (0.02, 0.05)), dte=5),
+    SpreadStrategy("spread_weekly", "One-week directional (Reddit)", "Bull call",
+                   "A one-week at-the-money spread in an uptrend with rising momentum: the short-dated directional bet.",
+                   lambda df, f: _trend(df, f) & (f.ret_5 > 0), grid=((0.0, 0.03), (-0.02, 0.02)), dte=5),
+    SpreadStrategy("spread_dip", "Buy the dip (Reddit)", "Bull call",
+                   "After a one-day fall of 3% or more in a stock that is still in an uptrend, buy a two-week spread.",
+                   lambda df, f: _trend(df, f) & (df.Close.pct_change() < -0.03), grid=((0.0, 0.05), (-0.03, 0.03)), dte=10),
+    SpreadStrategy("spread_45d", "45-day spread on liquid names (Reddit)", "Bull call",
+                   "The small-account approach from r/options: spreads with about 45 days to expiry, at or slightly in the money, in an uptrend.",
+                   _trend, grid=((0.0, 0.05), (-0.03, 0.03)), dte=31),
 ]
 BY_ID = {s.id: s for s in SPREADS}
 

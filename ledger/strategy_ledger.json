@@ -161,6 +161,23 @@
       "win_rate": 0.22270742358078602,
       "wins": 51
     },
+    "spread_45d": {
+      "eras": 6,
+      "eras_lost": 1,
+      "eras_won": 2,
+      "index_trials": 9,
+      "index_wins": 7,
+      "median_ret": 0.013963107101708812,
+      "p_adj": 1.0,
+      "reasons": [
+        "Win rate is not significant after correcting for the number of strategies and variants tried.",
+        "Won only 2 of 6 eras; not consistent enough."
+      ],
+      "trials": 37,
+      "verdict": "UNPROVEN",
+      "win_rate": 0.5945945945945946,
+      "wins": 22
+    },
     "spread_always": {
       "eras": 6,
       "eras_lost": 3,
@@ -185,7 +202,7 @@
       "index_trials": 9,
       "index_wins": 4,
       "median_ret": -0.19196348062097474,
-      "p_adj": 0.3116020650486462,
+      "p_adj": 0.3569260017829947,
       "reasons": [
         "The median trial lost money after costs."
       ],
@@ -218,7 +235,7 @@
       "index_trials": 9,
       "index_wins": 7,
       "median_ret": 0.06218598843978109,
-      "p_adj": 0.070488219789695,
+      "p_adj": 0.08074105175910518,
       "reasons": [
         "Win rate is not significant after correcting for the number of strategies and variants tried.",
         "Won only 4 of 6 eras; not consistent enough."
@@ -252,7 +269,7 @@
       "index_trials": 9,
       "index_wins": 9,
       "median_ret": 0.04170826765476578,
-      "p_adj": 0.070488219789695,
+      "p_adj": 0.08074105175910518,
       "reasons": [
         "Win rate is not significant after correcting for the number of strategies and variants tried.",
         "Won only 4 of 6 eras; not consistent enough."
@@ -262,6 +279,23 @@
       "win_rate": 0.7567567567567568,
       "wins": 28
     },
+    "spread_dip": {
+      "eras": 6,
+      "eras_lost": 3,
+      "eras_won": 2,
+      "index_trials": 5,
+      "index_wins": 1,
+      "median_ret": 0.007549196244070439,
+      "p_adj": 1.0,
+      "reasons": [
+        "Win rate 52% is below the 55% bar.",
+        "Won only 2 of 6 eras; not consistent enough."
+      ],
+      "trials": 33,
+      "verdict": "UNPROVEN",
+      "win_rate": 0.5151515151515151,
+      "wins": 17
+    },
     "spread_index_itm": {
       "eras": 5,
       "eras_lost": 0,
@@ -269,7 +303,7 @@
       "index_trials": 9,
       "index_wins": 9,
       "median_ret": 0.06350412144142784,
-      "p_adj": 0.107421875,
+      "p_adj": 0.123046875,
       "reasons": [
         "Win rate is not significant after correcting for the number of strategies and variants tried."
       ],
@@ -277,6 +311,22 @@
       "verdict": "UNPROVEN",
       "win_rate": 1.0,
       "wins": 9
+    },
+    "spread_lotto": {
+      "eras": 6,
+      "eras_lost": 6,
+      "eras_won": 0,
+      "index_trials": 9,
+      "index_wins": 0,
+      "median_ret": -0.10865321764640835,
+      "p_adj": 0.000233967206440866,
+      "reasons": [
+        "The median trial lost money after costs."
+      ],
+      "trials": 37,
+      "verdict": "AVOID",
+      "win_rate": 0.13513513513513514,
+      "wins": 5
     },
     "spread_momentum": {
       "eras": 6,
@@ -328,6 +378,22 @@
       "verdict": "UNPROVEN",
       "win_rate": 0.5675675675675675,
       "wins": 21
+    },
+    "spread_weekly": {
+      "eras": 6,
+      "eras_lost": 5,
+      "eras_won": 1,
+      "index_trials": 9,
+      "index_wins": 2,
+      "median_ret": -0.034371085656546514,
+      "p_adj": 1.0,
+      "reasons": [
+        "The median trial lost money after costs."
+      ],
+      "trials": 37,
+      "verdict": "AVOID",
+      "win_rate": 0.32432432432432434,
+      "wins": 12
     },
     "trailing_stop": {
       "eras": 6,
