@@ -167,7 +167,7 @@
       "eras_won": 2,
       "index_trials": 9,
       "index_wins": 7,
-      "median_ret": 0.013963107101708812,
+      "median_ret": 0.013963584453995814,
       "p_adj": 1.0,
       "reasons": [
         "Win rate is not significant after correcting for the number of strategies and variants tried.",
@@ -201,7 +201,7 @@
       "eras_won": 1,
       "index_trials": 9,
       "index_wins": 4,
-      "median_ret": -0.19196415107989817,
+      "median_ret": -0.19196419683517763,
       "p_adj": 0.5212252724450082,
       "reasons": [
         "The median trial lost money after costs."
@@ -367,7 +367,7 @@
       "eras_won": 4,
       "index_trials": 9,
       "index_wins": 6,
-      "median_ret": 0.08455553852087326,
+      "median_ret": 0.08455590342583388,
       "p_adj": 1.0,
       "reasons": [
         "Win rate is not significant after correcting for the number of strategies and variants tried.",
@@ -401,7 +401,7 @@
       "eras_won": 1,
       "index_trials": 9,
       "index_wins": 2,
-      "median_ret": -0.034371085656546514,
+      "median_ret": -0.03437104820483272,
       "p_adj": 1.0,
       "reasons": [
         "The median trial lost money after costs."

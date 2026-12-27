@@ -124,6 +124,16 @@ ul{margin:8px 0 0;padding-left:20px}li{margin-bottom:6px;max-width:80ch}
 </section>
 </div>
 
+<div data-tab="day">
+<section class="card">
+<h2>SPY same-day spreads <span class="tag">Your strategy, tested</span></h2>
+<p class="sub" id="dt-sub"></p>
+<div class="filters" id="dt-cases"></div>
+<div class="scroll"><table id="dt-table"></table></div>
+<p class="sub" id="dt-note"></p>
+</section>
+</div>
+
 <div data-tab="pipeline">
 <div class="tiles" id="balance"></div>
 <section class="card">
@@ -356,7 +366,7 @@ render();
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const sp=x=>(x>=0?'+':'')+(x*100).toFixed(1)+'%';
 let tab='desk', ssel=null, agentFilter='All';
-const TABS=[['desk','Trading desk'],['pipeline','Today'],['spreads','Debit spreads'],['agents','Agents'],['intel','Market intel'],['rules','Stock timing rules']];
+const TABS=[['desk','Trading desk'],['day','SPY day trades'],['pipeline','Today'],['spreads','Debit spreads'],['agents','Agents'],['intel','Market intel'],['rules','Stock timing rules']];
 function drawTabs(){
  $('#tabs').innerHTML=TABS.map(t=>`<button data-t="${t[0]}" aria-pressed="${tab===t[0]}">${t[1]}</button>`).join('');
  document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;drawTabs();if(tab==='rules')render()});
@@ -467,6 +477,16 @@ function drawDesk(){
  const A=K.ladder[0],B=K.ladder[1],pc=(a,b)=>(a/b*100).toFixed(1)+'%';
  $('#dk-ladder').innerHTML=`Start with $100, one trade at a time, stop at $2,000. Started on ${A.runs} different dates since 2017 using every trade the rules produced: putting the whole balance into each trade reached $2,000 in <b>${A.reached} runs (${pc(A.reached,A.runs)})</b> and fell below $25 in <b>${A.bust} (${pc(A.bust,A.runs)})</b>. Putting in half each time: reached in ${B.reached} (${pc(B.reached,B.runs)}), fell below $25 in ${B.bust} (${pc(B.bust,B.runs)}). This assumes a spread of any size can be bought, which flatters the plan. On this evidence the plan loses the $100 about 19 times in 20.`;
 }
+/* ---------- SPY day trades ---------- */
+let dtCase='fair';
+function drawDay(){
+ const T=L.daytrade;if(!T)return;
+ $('#dt-sub').innerHTML=`Buy a $1-wide in-the-money SPY spread at the 9:30 open for $${T.pay.toFixed(2)}, sell at the 4:00 close for up to $${T.sell_cap.toFixed(2)}, at most three trades a week. Every trading day from ${T.first_day} to ${T.last_day}, using open and close prices. <b>To break even the spread must finish at full value on ${(T.breakeven*100).toFixed(1)}% of days</b>: one total loss wipes out about six and a half wins.`;
+ $('#dt-cases').innerHTML='<span>How same-day options are priced: </span>'+T.cases.map(c=>`<button class="${c===dtCase?'on':''}" data-c="${c}">${c[0].toUpperCase()+c.slice(1)}</button>`).join('');
+ document.querySelectorAll('#dt-cases button').forEach(b=>b.onclick=()=>{dtCase=b.dataset.c;drawDay()});
+ $('#dt-table').innerHTML='<thead><tr><th>Rule</th><th class="n">Trades</th><th class="n">Sold at full value</th><th class="n">Lost everything</th><th class="n">Average per trade</th><th class="n">Years profitable</th><th class="n">Last 12 months</th><th class="n">$100 reached $2,000</th><th class="n">$100 lost</th></tr></thead><tbody>'+T.rules.map(r=>{const v=r.cases[dtCase],l=v.ladder;return `<tr><td>${r.rule}</td><td class="n">${v.n.toLocaleString()}</td><td class="n">${(v.full*100).toFixed(1)}%</td><td class="n">${(v.lost_all*100).toFixed(1)}%</td><td class="n"><span class="tone ${v.avg>=0?'good':'bad'}"></span><b>${(v.avg>=0?'+':'')+(v.avg*100).toFixed(1)}%</b></td><td class="n">${v.years_up} of ${v.years}</td><td class="n">${(v.last_avg>=0?'+':'')+(v.last_avg*100).toFixed(1)}%</td><td class="n">${l.reached} of ${l.runs}</td><td class="n">${l.bust} of ${l.runs}</td></tr>`}).join('')+'</tbody>';
+ $('#dt-note').innerHTML='The three buttons are the one thing this test cannot know without real quotes: whether same-day options are priced for exactly the move that happens ("fair"), or for a 10% or 20% bigger move ("slightly dear", "dear"), which lets you buy a safer spread for the same $0.85. The 3:25 PM entry is not tested here; it needs minute-by-minute prices. With $100 the account holds one $85 spread, so a single total loss ends the run.';
+}
 /* ---------- balance ---------- */
 function drawBalance(){
  const A=L.paper.account,up=A.change>=0,m2=x=>(x<0?'-':'')+'$'+Math.abs(x).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -520,7 +540,7 @@ function drawPipeline(){
  playPipeline(matchMedia('(prefers-reduced-motion:reduce)').matches);
  if(http)setInterval(()=>fetch('live.json',{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j.time!==L.time)location.reload()}).catch(()=>{}),30000);
 }
-if(L){drawTabs();drawDesk();drawBalance();drawPipeline();drawSpreads();drawAgents();drawIntel()}else{tab='rules';document.querySelectorAll('[data-tab]').forEach(d=>d.hidden=d.dataset.tab!=='rules')}
+if(L){drawTabs();drawDesk();drawDay();drawBalance();drawPipeline();drawSpreads();drawAgents();drawIntel()}else{tab='rules';document.querySelectorAll('[data-tab]').forEach(d=>d.hidden=d.dataset.tab!=='rules')}
 
 
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change',render);

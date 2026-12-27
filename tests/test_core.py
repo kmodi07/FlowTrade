@@ -214,3 +214,17 @@ def test_desk_replay_balance_reconciles():
     assert all(t["debit"] <= d["max_cost"] and len(t["vals"]) == t["x"] - t["e"] + 1 for t in d["trades"])
     if d["killed"] is not None:
         assert all(t["e"] < d["killed"] for t in d["trades"])
+
+
+def test_same_day_spread_pricing_and_payoff():
+    from flowtrade import daytrade as dt
+    k = dt.strike_for(740, 1, 0.006, 0.84, True)
+    assert dt.spread_value(740, k, 1, 0.006, True) == pytest.approx(0.84, abs=1e-4) and k + 1 < 740
+    kb = dt.strike_for(740, 1, 0.006, 0.84, False)
+    assert dt.spread_value(740, kb, 1, 0.006, False) == pytest.approx(0.84, abs=1e-4) and kb > 740
+    df = fake_prices(600)
+    vix = pd.Series(18.0, index=df.index)
+    t = dt.trades(df, vix, 1.0)
+    assert ((t.sold >= 0) & (t.sold <= dt.SELL_CAP)).all() and (t.ret >= -1).all()
+    t2 = dt.trades(df.iloc[:500], vix.iloc[:500], 1.0)       # no look-ahead: earlier days unchanged
+    pd.testing.assert_frame_equal(t[t.day <= t2.day.max()].reset_index(drop=True), t2.reset_index(drop=True))

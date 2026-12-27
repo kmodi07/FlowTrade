@@ -63,6 +63,12 @@ Result so far: 0 proven, 12 avoid. Every timing rule lost to holding.
   the votes were partly chosen after seeing 2017-2026 data, and the last twelve months lost 9.8% a trade.
   Stays paper-only until checked against real quotes and a forward record.
 
+## Phase 2i: SPY same-day spreads (done; needs real quotes)
+- `flowtrade/daytrade.py`: buy a $1-wide in-the-money SPY spread at the open for $0.85, sell at the
+  close for up to $0.98, three a week. 1994-2026 on daily open and close prices.
+- Break-even needs full value on 86.7% of days; the test gives 82-88% depending on how same-day
+  options are priced. Roughly break-even. Real 0DTE quotes decide it. The 3:25 PM entry is untested.
+
 ## Phase 3: better evidence (next)
 - From 2027-01-05: pull real option chains after the open and reprice the open paper trades.
 - Real option quotes. The largest open weakness: collect daily chains going
