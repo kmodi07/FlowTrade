@@ -1,0 +1,442 @@
+{
+ "tested": [
+  {
+   "id": "donchian20",
+   "name": "New 20-day high",
+   "book": "Covel, The Complete TurtleTrader (Donchian breakout)",
+   "how": "Close at the highest close of the past 20 days.",
+   "days_on": 1618,
+   "h1_on": 0.03743224340064706,
+   "h1_off": -0.05888705317138909,
+   "h2_on": 0.08292845535910247,
+   "h2_off": -0.011635401285789822,
+   "verdict": "helps",
+   "edge": 0.0945638566448923
+  },
+  {
+   "id": "di_bull",
+   "name": "Directional index bullish",
+   "book": "Wilder, New Concepts in Technical Trading Systems",
+   "how": "Plus-DI above minus-DI means buyers are in control.",
+   "days_on": 4317,
+   "h1_on": -0.003902419215338062,
+   "h1_off": -0.0801651279201097,
+   "h2_on": 0.04479714618846514,
+   "h2_off": -0.04100436282749545,
+   "verdict": "helps",
+   "edge": 0.07626270870477164
+  },
+  {
+   "id": "macd_pos",
+   "name": "MACD histogram positive",
+   "book": "Appel, Technical Analysis: Power Tools for Active Investors",
+   "how": "12-26 MACD above its 9-day signal line.",
+   "days_on": 3914,
+   "h1_on": -0.014575383262572263,
+   "h1_off": -0.06780253388135568,
+   "h2_on": 0.036629806172724176,
+   "h2_off": -0.016625129251811456,
+   "verdict": "helps",
+   "edge": 0.053227150618783414
+  },
+  {
+   "id": "elder_impulse",
+   "name": "Elder impulse green",
+   "book": "Elder, Come Into My Trading Room",
+   "how": "13-day EMA rising and MACD histogram rising together.",
+   "days_on": 2982,
+   "h1_on": 0.0019451451118201227,
+   "h1_off": -0.06625735549198943,
+   "h2_on": 0.037149266120494975,
+   "h2_off": -0.007546820163180332,
+   "verdict": "helps",
+   "edge": 0.04469608628367531
+  },
+  {
+   "id": "obv_rising",
+   "name": "On-balance volume rising",
+   "book": "Granville, New Key to Stock Market Profits",
+   "how": "Add volume on up days, subtract on down days; the total is above its 20-day average.",
+   "days_on": 4430,
+   "h1_on": -0.022848752227012114,
+   "h1_off": -0.06544472885581905,
+   "h2_on": 0.04353154127872183,
+   "h2_off": -0.03334862074695758,
+   "verdict": "helps",
+   "edge": 0.04259597662880693
+  },
+  {
+   "id": "near_52w_high",
+   "name": "Within 3% of the 52-week high",
+   "book": "O'Neil, How to Make Money in Stocks",
+   "how": "Close within 3% of the highest close of the past 252 days.",
+   "days_on": 4357,
+   "h1_on": -0.02108081895080808,
+   "h1_off": -0.05856315261356422,
+   "h2_on": 0.03584872879373784,
+   "h2_off": -0.038128533730920046,
+   "verdict": "helps",
+   "edge": 0.03748233366275614
+  },
+  {
+   "id": "rsi14_overbought",
+   "name": "RSI overbought",
+   "book": "Wilder, New Concepts in Technical Trading Systems",
+   "how": "Compute the 14-day RSI; a reading over 70 is overbought.",
+   "days_on": 618,
+   "h1_on": 0.002403608058428977,
+   "h1_off": -0.044309879599175296,
+   "h2_on": 0.04391323776843351,
+   "h2_off": 0.0068769881706698035,
+   "verdict": "helps",
+   "edge": 0.03703624959776371
+  },
+  {
+   "id": "vol_climax",
+   "name": "Volume surge",
+   "book": "Edwards and Magee, Technical Analysis of Stock Trends",
+   "how": "Volume more than 1.5 times its 50-day average.",
+   "days_on": 820,
+   "h1_on": -0.06996738953265998,
+   "h1_off": -0.03704086056888608,
+   "h2_on": -0.06701358511817057,
+   "h2_off": 0.017623080215364784,
+   "verdict": "warns",
+   "edge": 0.0329265289637739
+  },
+  {
+   "id": "ma_stack",
+   "name": "Averages stacked 10 > 20 > 50",
+   "book": "Murphy, Technical Analysis of the Financial Markets",
+   "how": "Short averages above longer ones: an orderly uptrend.",
+   "days_on": 3867,
+   "h1_on": -0.02481994420266165,
+   "h1_off": -0.05408778795081007,
+   "h2_on": 0.035747205236365244,
+   "h2_off": -0.02095570261330353,
+   "verdict": "helps",
+   "edge": 0.029267843748148416
+  },
+  {
+   "id": "macd_rising",
+   "name": "MACD histogram rising",
+   "book": "Elder, Trading for a Living",
+   "how": "The MACD histogram is higher than yesterday: momentum improving.",
+   "days_on": 3822,
+   "h1_on": -0.02471716203238785,
+   "h1_off": -0.05695572656334324,
+   "h2_on": 0.024463932912440874,
+   "h2_off": -0.0034885615841614955,
+   "verdict": "helps",
+   "edge": 0.027952494496602368
+  },
+  {
+   "id": "golden_cross",
+   "name": "50-day above 200-day average",
+   "book": "Murphy, Technical Analysis of the Financial Markets",
+   "how": "The 50-day average is above the 200-day average.",
+   "days_on": 5980,
+   "h1_on": -0.03212723087502453,
+   "h1_off": -0.062157914302009766,
+   "h2_on": 0.01353333867766053,
+   "h2_off": -0.006628388446935441,
+   "verdict": "helps",
+   "edge": 0.02016172712459597
+  },
+  {
+   "id": "key_reversal_up",
+   "name": "Key reversal up",
+   "book": "Schwager, Technical Analysis",
+   "how": "A new 10-day low during the day, then a close above yesterday's close.",
+   "days_on": 267,
+   "h1_on": -0.05658862257402012,
+   "h1_off": -0.04040287851864331,
+   "h2_on": -0.04829516042309371,
+   "h2_off": 0.011766219077340188,
+   "verdict": "warns",
+   "edge": 0.01618574405537681
+  },
+  {
+   "id": "close_top_quarter",
+   "name": "Close in the top quarter of the day's range",
+   "book": "Raschke and Connors, Street Smarts",
+   "how": "The close is in the top 25% of the day's high-low range.",
+   "days_on": 2708,
+   "h1_on": -0.031283502469669974,
+   "h1_off": -0.04591164235311702,
+   "h2_on": 0.02591307267586869,
+   "h2_off": 0.0011256624832422667,
+   "verdict": "helps",
+   "edge": 0.014628139883447043
+  },
+  {
+   "id": "inside_day",
+   "name": "Inside day",
+   "book": "Crabel, Day Trading with Short Term Price Patterns",
+   "how": "Today's high and low both inside yesterday's range.",
+   "days_on": 840,
+   "h1_on": -0.07743647676356126,
+   "h1_off": -0.03646083051326344,
+   "h2_on": -0.0015486056014358352,
+   "h2_off": 0.011554228969083195,
+   "verdict": "warns",
+   "edge": 0.01310283457051903
+  },
+  {
+   "id": "doji",
+   "name": "Doji candle",
+   "book": "Nison, Japanese Candlestick Charting Techniques",
+   "how": "Open and close almost equal: body under 10% of the day's range.",
+   "days_on": 794,
+   "h1_on": -0.07298420292981282,
+   "h1_off": -0.03754168976731163,
+   "h2_on": -0.00012064797992499111,
+   "h2_off": 0.011403860981466134,
+   "verdict": "warns",
+   "edge": 0.011524508961391126
+  },
+  {
+   "id": "stoch_oversold",
+   "name": "Stochastic oversold",
+   "book": "Lane's stochastic, in Murphy, Technical Analysis of the Financial Markets",
+   "how": "Slow stochastic (14,3) under 20.",
+   "days_on": 874,
+   "h1_on": -0.041817959448762924,
+   "h1_off": -0.04098664159823743,
+   "h2_on": -0.06918501335978916,
+   "h2_off": 0.018672819257715415,
+   "verdict": "warns",
+   "edge": 0.0008313178505254953
+  },
+  {
+   "id": "rsi14_oversold",
+   "name": "RSI oversold",
+   "book": "Wilder, New Concepts in Technical Trading Systems",
+   "how": "Compute the 14-day RSI; a reading under 30 is oversold.",
+   "days_on": 116,
+   "h1_on": -0.037977990797169354,
+   "h1_off": -0.04113952835262417,
+   "h2_on": -0.08806935133709372,
+   "h2_off": 0.011720327954174981,
+   "verdict": "no consistent effect",
+   "edge": 0.0
+  },
+  {
+   "id": "adx_trending",
+   "name": "ADX trend strength",
+   "book": "Wilder, New Concepts in Technical Trading Systems",
+   "how": "Compute the 14-day ADX; above 25 the market is trending.",
+   "days_on": 2749,
+   "h1_on": -0.04067974266582129,
+   "h1_off": -0.041329431100369476,
+   "h2_on": 0.0007848851942256453,
+   "h2_off": 0.01512153575854854,
+   "verdict": "no consistent effect",
+   "edge": 0.0
+  },
+  {
+   "id": "boll_lower",
+   "name": "Below lower Bollinger band",
+   "book": "Bollinger, Bollinger on Bollinger Bands",
+   "how": "Close under the 20-day average minus two standard deviations.",
+   "days_on": 376,
+   "h1_on": -0.038265312246439406,
+   "h1_off": -0.041234354988443765,
+   "h2_on": -0.03744840018968965,
+   "h2_off": 0.012667000744581169,
+   "verdict": "no consistent effect",
+   "edge": 0.0
+  },
+  {
+   "id": "boll_squeeze",
+   "name": "Bollinger squeeze",
+   "book": "Bollinger, Bollinger on Bollinger Bands",
+   "how": "Band width at its narrowest in 120 days: a quiet market before a move.",
+   "days_on": 192,
+   "h1_on": 0.0056780775218083935,
+   "h1_off": -0.042238193713419456,
+   "h2_on": 0.0010865126547751776,
+   "h2_off": 0.010445652667187298,
+   "verdict": "no consistent effect",
+   "edge": 0.0
+  },
+  {
+   "id": "engulfing_bull",
+   "name": "Bullish engulfing candle",
+   "book": "Nison, Japanese Candlestick Charting Techniques",
+   "how": "A down day followed by an up day whose body covers the whole prior body.",
+   "days_on": 250,
+   "h1_on": -0.03543012343798822,
+   "h1_off": -0.041299842822036734,
+   "h2_on": -0.02306788629423402,
+   "h2_off": 0.011202592344724165,
+   "verdict": "no consistent effect",
+   "edge": 0.0
+  },
+  {
+   "id": "hammer",
+   "name": "Hammer candle",
+   "book": "Nison, Japanese Candlestick Charting Techniques",
+   "how": "Small body near the top of the day's range with a lower shadow at least twice the body.",
+   "days_on": 442,
+   "h1_on": -0.07214704369648123,
+   "h1_off": -0.039277460514824274,
+   "h2_on": 0.0447353437489268,
+   "h2_off": 0.008069032002307719,
+   "verdict": "no consistent effect",
+   "edge": 0.0
+  },
+  {
+   "id": "outside_day",
+   "name": "Outside day",
+   "book": "Crabel, Day Trading with Short Term Price Patterns",
+   "how": "Today's range covers all of yesterday's.",
+   "days_on": 798,
+   "h1_on": -0.07769848504008882,
+   "h1_off": -0.03660599381762751,
+   "h2_on": 0.010350675010128457,
+   "h2_off": 0.010192419306816216,
+   "verdict": "no consistent effect",
+   "edge": 0.0
+  },
+  {
+   "id": "atr_expansion",
+   "name": "Range expansion",
+   "book": "Wilder, New Concepts in Technical Trading Systems",
+   "how": "Today's true range more than 1.5 times the 14-day average true range.",
+   "days_on": 718,
+   "h1_on": -0.04063962837583176,
+   "h1_off": -0.04113720534004121,
+   "h2_on": -0.04313979976644825,
+   "h2_off": 0.01587896828655936,
+   "verdict": "no consistent effect",
+   "edge": 0.0
+  }
+ ],
+ "queue": [
+  {
+   "name": "Ichimoku cloud",
+   "book": "Hosoda's method, in Elliott, Ichimoku Charts"
+  },
+  {
+   "name": "Parabolic SAR",
+   "book": "Wilder, New Concepts in Technical Trading Systems"
+  },
+  {
+   "name": "Williams %R",
+   "book": "Williams, How I Made One Million Dollars Last Year Trading Commodities"
+  },
+  {
+   "name": "Keltner channels",
+   "book": "Raschke and Connors, Street Smarts"
+  },
+  {
+   "name": "Holy Grail (ADX pullback to the 20-day average)",
+   "book": "Raschke and Connors, Street Smarts"
+  },
+  {
+   "name": "Turtle Soup (failed 20-day low)",
+   "book": "Raschke and Connors, Street Smarts"
+  },
+  {
+   "name": "Morning star and evening star",
+   "book": "Nison, Japanese Candlestick Charting Techniques"
+  },
+  {
+   "name": "Three white soldiers and three black crows",
+   "book": "Nison, Japanese Candlestick Charting Techniques"
+  },
+  {
+   "name": "Head and shoulders",
+   "book": "Edwards and Magee, Technical Analysis of Stock Trends"
+  },
+  {
+   "name": "Double top and double bottom",
+   "book": "Bulkowski, Encyclopedia of Chart Patterns"
+  },
+  {
+   "name": "Flags and pennants",
+   "book": "Bulkowski, Encyclopedia of Chart Patterns"
+  },
+  {
+   "name": "Cup with handle",
+   "book": "O'Neil, How to Make Money in Stocks"
+  },
+  {
+   "name": "Pivot points",
+   "book": "Person, A Complete Guide to Technical Trading Tactics"
+  },
+  {
+   "name": "Fibonacci retracements",
+   "book": "Murphy, Technical Analysis of the Financial Markets"
+  },
+  {
+   "name": "Chaikin money flow",
+   "book": "Achelis, Technical Analysis from A to Z"
+  },
+  {
+   "name": "Money flow index",
+   "book": "Achelis, Technical Analysis from A to Z"
+  },
+  {
+   "name": "Commodity channel index",
+   "book": "Lambert's CCI, in Achelis, Technical Analysis from A to Z"
+  },
+  {
+   "name": "Rate of change",
+   "book": "Pring, Technical Analysis Explained"
+  },
+  {
+   "name": "Know Sure Thing",
+   "book": "Pring, Technical Analysis Explained"
+  },
+  {
+   "name": "Force index",
+   "book": "Elder, Trading for a Living"
+  },
+  {
+   "name": "Triple screen",
+   "book": "Elder, Trading for a Living"
+  },
+  {
+   "name": "Wyckoff spring",
+   "book": "Pruden, The Three Skills of Top Trading"
+  },
+  {
+   "name": "Volatility contraction pattern",
+   "book": "Minervini, Trade Like a Stock Market Wizard"
+  },
+  {
+   "name": "Stage analysis (30-week average)",
+   "book": "Weinstein, Secrets for Profiting in Bull and Bear Markets"
+  },
+  {
+   "name": "Darvas box",
+   "book": "Darvas, How I Made $2,000,000 in the Stock Market"
+  },
+  {
+   "name": "Opening range breakout",
+   "book": "Crabel, Day Trading with Short Term Price Patterns"
+  },
+  {
+   "name": "Cumulative RSI",
+   "book": "Connors and Alvarez, Short Term Trading Strategies That Work"
+  },
+  {
+   "name": "Percent of days up in ten",
+   "book": "Connors and Alvarez, High Probability ETF Trading"
+  },
+  {
+   "name": "Market breadth thrust",
+   "book": "Zweig, Winning on Wall Street"
+  },
+  {
+   "name": "Point and figure breakout",
+   "book": "du Plessis, The Definitive Guide to Point and Figure"
+  }
+ ],
+ "first_day": "1996-01-19",
+ "last_day": "2026-12-24",
+ "days": 7784,
+ "base": -0.015442820065299094
+}

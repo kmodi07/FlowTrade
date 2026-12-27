@@ -1,0 +1,443 @@
+{
+  "meta": {
+    "cost_bps_per_side": 5.0,
+    "data_commit": "2c813eb66dadc77b1572901acca3a6316ca1e700",
+    "data_end": "2026-12-11",
+    "data_source": "github.com/eshaanmattoo/us_stocks",
+    "eras": [
+      "1997-01",
+      "2002-06",
+      "2007-11",
+      "2012-16",
+      "2017-21",
+      "2022-26"
+    ],
+    "rule": "PROVEN needs all three: win rate >= 55%, significant after a Bonferroni\ncorrection for the number of strategies tested, and a majority of tickers\nwon in all eras but at most one. AVOID is the mirror image, or a median\ntrial that loses money. Everything else is UNPROVEN.",
+    "spreads": {
+      "data_end": "2026-12-24",
+      "days_to_expiry": 21,
+      "entry_slip": 0.05,
+      "exit_slip": 0.02,
+      "pricing": "VIX for SPY and VXN for QQQ; fitted proxy for single stocks; skew applied.",
+      "tickers": [
+        "SPY"
+      ]
+    },
+    "tickers": 46,
+    "train_years": 5
+  },
+  "strategies": {
+    "bollinger_revert": {
+      "eras": 6,
+      "eras_lost": 6,
+      "eras_won": 0,
+      "median_ret": 0.23009005157785278,
+      "p_adj": 8.045796267457365e-14,
+      "reasons": [
+        "Lost a majority of tickers in 6 of 6 eras."
+      ],
+      "trials": 229,
+      "verdict": "AVOID",
+      "win_rate": 0.24890829694323144,
+      "wins": 57
+    },
+    "chase_spike": {
+      "eras": 6,
+      "eras_lost": 6,
+      "eras_won": 0,
+      "median_ret": 0.0,
+      "p_adj": 4.024367008225269e-38,
+      "reasons": [
+        "Lost a majority of tickers in 6 of 6 eras."
+      ],
+      "trials": 229,
+      "verdict": "AVOID",
+      "win_rate": 0.09606986899563319,
+      "wins": 22
+    },
+    "donchian": {
+      "eras": 6,
+      "eras_lost": 6,
+      "eras_won": 0,
+      "median_ret": 0.33348331998228,
+      "p_adj": 1.4072089930079348e-18,
+      "reasons": [
+        "Lost a majority of tickers in 6 of 6 eras."
+      ],
+      "trials": 229,
+      "verdict": "AVOID",
+      "win_rate": 0.2096069868995633,
+      "wins": 48
+    },
+    "down_streak": {
+      "eras": 6,
+      "eras_lost": 6,
+      "eras_won": 0,
+      "median_ret": 0.22646422268676458,
+      "p_adj": 4.1888839713494776e-11,
+      "reasons": [
+        "Lost a majority of tickers in 6 of 6 eras."
+      ],
+      "trials": 229,
+      "verdict": "AVOID",
+      "win_rate": 0.27510917030567683,
+      "wins": 63
+    },
+    "low_vol_regime": {
+      "eras": 6,
+      "eras_lost": 5,
+      "eras_won": 1,
+      "median_ret": 0.41617734092211833,
+      "p_adj": 2.831303888038519e-10,
+      "reasons": [
+        "Lost a majority of tickers in 5 of 6 eras."
+      ],
+      "trials": 229,
+      "verdict": "AVOID",
+      "win_rate": 0.2838427947598253,
+      "wins": 65
+    },
+    "rsi2_dip": {
+      "eras": 6,
+      "eras_lost": 5,
+      "eras_won": 0,
+      "median_ret": 0.13105921126780262,
+      "p_adj": 8.347440339755291e-15,
+      "reasons": [
+        "Lost a majority of tickers in 5 of 6 eras."
+      ],
+      "trials": 229,
+      "verdict": "AVOID",
+      "win_rate": 0.24017467248908297,
+      "wins": 55
+    },
+    "sell_in_may": {
+      "eras": 6,
+      "eras_lost": 5,
+      "eras_won": 1,
+      "median_ret": 0.44746726488149013,
+      "p_adj": 7.882683432777797e-16,
+      "reasons": [
+        "Lost a majority of tickers in 5 of 6 eras."
+      ],
+      "trials": 229,
+      "verdict": "AVOID",
+      "win_rate": 0.2314410480349345,
+      "wins": 53
+    },
+    "sma_cross": {
+      "eras": 6,
+      "eras_lost": 6,
+      "eras_won": 0,
+      "median_ret": 0.4971498882059795,
+      "p_adj": 3.677478322088741e-19,
+      "reasons": [
+        "Lost a majority of tickers in 6 of 6 eras."
+      ],
+      "trials": 229,
+      "verdict": "AVOID",
+      "win_rate": 0.2052401746724891,
+      "wins": 47
+    },
+    "sma_trend": {
+      "eras": 6,
+      "eras_lost": 6,
+      "eras_won": 0,
+      "median_ret": 0.44468769604264824,
+      "p_adj": 6.758457242716949e-17,
+      "reasons": [
+        "Lost a majority of tickers in 6 of 6 eras."
+      ],
+      "trials": 229,
+      "verdict": "AVOID",
+      "win_rate": 0.22270742358078602,
+      "wins": 51
+    },
+    "spread_45d": {
+      "eras": 5,
+      "eras_lost": 2,
+      "eras_won": 3,
+      "index_trials": 5,
+      "index_wins": 3,
+      "median_ret": 0.0024136896990388985,
+      "p_adj": 1.0,
+      "reasons": [
+        "Win rate is not significant after correcting for the number of strategies and variants tried.",
+        "Won only 3 of 5 eras; not consistent enough."
+      ],
+      "trials": 5,
+      "verdict": "UNPROVEN",
+      "win_rate": 0.6,
+      "wins": 3
+    },
+    "spread_always": {
+      "eras": 5,
+      "eras_lost": 2,
+      "eras_won": 3,
+      "index_trials": 5,
+      "index_wins": 3,
+      "median_ret": 0.026048607449922587,
+      "p_adj": 1.0,
+      "reasons": [
+        "Win rate is not significant after correcting for the number of strategies and variants tried.",
+        "Won only 3 of 5 eras; not consistent enough."
+      ],
+      "trials": 5,
+      "verdict": "UNPROVEN",
+      "win_rate": 0.6,
+      "wins": 3
+    },
+    "spread_bear": {
+      "eras": 5,
+      "eras_lost": 3,
+      "eras_won": 2,
+      "index_trials": 5,
+      "index_wins": 2,
+      "median_ret": -0.2176892559510638,
+      "p_adj": 1.0,
+      "reasons": [
+        "The median trial lost money after costs."
+      ],
+      "trials": 5,
+      "verdict": "AVOID",
+      "win_rate": 0.4,
+      "wins": 2
+    },
+    "spread_breakout": {
+      "eras": 5,
+      "eras_lost": 2,
+      "eras_won": 3,
+      "index_trials": 5,
+      "index_wins": 3,
+      "median_ret": 0.079613564067399,
+      "p_adj": 1.0,
+      "reasons": [
+        "Win rate is not significant after correcting for the number of strategies and variants tried.",
+        "Won only 3 of 5 eras; not consistent enough."
+      ],
+      "trials": 5,
+      "verdict": "UNPROVEN",
+      "win_rate": 0.6,
+      "wins": 3
+    },
+    "spread_calm": {
+      "eras": 5,
+      "eras_lost": 1,
+      "eras_won": 4,
+      "index_trials": 5,
+      "index_wins": 4,
+      "median_ret": 0.0687454215392403,
+      "p_adj": 1.0,
+      "reasons": [
+        "Win rate is not significant after correcting for the number of strategies and variants tried."
+      ],
+      "trials": 5,
+      "verdict": "UNPROVEN",
+      "win_rate": 0.8,
+      "wins": 4
+    },
+    "spread_calm_3m": {
+      "eras": 5,
+      "eras_lost": 1,
+      "eras_won": 4,
+      "index_trials": 5,
+      "index_wins": 4,
+      "median_ret": 0.16924286896101834,
+      "p_adj": 1.0,
+      "reasons": [
+        "Win rate is not significant after correcting for the number of strategies and variants tried."
+      ],
+      "trials": 5,
+      "verdict": "UNPROVEN",
+      "win_rate": 0.8,
+      "wins": 4
+    },
+    "spread_calm_itm": {
+      "eras": 5,
+      "eras_lost": 0,
+      "eras_won": 5,
+      "index_trials": 5,
+      "index_wins": 5,
+      "median_ret": 0.06350434269263949,
+      "p_adj": 1.0,
+      "reasons": [
+        "Win rate is not significant after correcting for the number of strategies and variants tried."
+      ],
+      "trials": 5,
+      "verdict": "UNPROVEN",
+      "win_rate": 1.0,
+      "wins": 5
+    },
+    "spread_committee": {
+      "eras": 5,
+      "eras_lost": 0,
+      "eras_won": 5,
+      "index_trials": 5,
+      "index_wins": 5,
+      "median_ret": 0.020577960054318722,
+      "p_adj": 1.0,
+      "reasons": [
+        "Win rate is not significant after correcting for the number of strategies and variants tried."
+      ],
+      "trials": 5,
+      "verdict": "UNPROVEN",
+      "win_rate": 1.0,
+      "wins": 5
+    },
+    "spread_dip": {
+      "eras": 2,
+      "eras_lost": 2,
+      "eras_won": 0,
+      "index_trials": 2,
+      "index_wins": 0,
+      "median_ret": -0.18954574622115639,
+      "p_adj": 1.0,
+      "reasons": [
+        "Only 2 eras of evidence; 3 required."
+      ],
+      "trials": 2,
+      "verdict": "UNPROVEN",
+      "win_rate": 0.0,
+      "wins": 0
+    },
+    "spread_index_itm": {
+      "eras": 5,
+      "eras_lost": 0,
+      "eras_won": 5,
+      "index_trials": 5,
+      "index_wins": 5,
+      "median_ret": 0.06350434269263949,
+      "p_adj": 1.0,
+      "reasons": [
+        "Win rate is not significant after correcting for the number of strategies and variants tried."
+      ],
+      "trials": 5,
+      "verdict": "UNPROVEN",
+      "win_rate": 1.0,
+      "wins": 5
+    },
+    "spread_lotto": {
+      "eras": 5,
+      "eras_lost": 5,
+      "eras_won": 0,
+      "index_trials": 5,
+      "index_wins": 0,
+      "median_ret": -0.6557076643800938,
+      "p_adj": 1.0,
+      "reasons": [
+        "The median trial lost money after costs."
+      ],
+      "trials": 5,
+      "verdict": "AVOID",
+      "win_rate": 0.0,
+      "wins": 0
+    },
+    "spread_momentum": {
+      "eras": 5,
+      "eras_lost": 2,
+      "eras_won": 3,
+      "index_trials": 5,
+      "index_wins": 3,
+      "median_ret": 0.047001464772257646,
+      "p_adj": 1.0,
+      "reasons": [
+        "Win rate is not significant after correcting for the number of strategies and variants tried.",
+        "Won only 3 of 5 eras; not consistent enough."
+      ],
+      "trials": 5,
+      "verdict": "UNPROVEN",
+      "win_rate": 0.6,
+      "wins": 3
+    },
+    "spread_pullback": {
+      "eras": 5,
+      "eras_lost": 1,
+      "eras_won": 4,
+      "index_trials": 5,
+      "index_wins": 4,
+      "median_ret": 0.12248048647103173,
+      "p_adj": 1.0,
+      "reasons": [
+        "Win rate is not significant after correcting for the number of strategies and variants tried."
+      ],
+      "trials": 5,
+      "verdict": "UNPROVEN",
+      "win_rate": 0.8,
+      "wins": 4
+    },
+    "spread_trend": {
+      "eras": 5,
+      "eras_lost": 1,
+      "eras_won": 4,
+      "index_trials": 5,
+      "index_wins": 4,
+      "median_ret": 0.044726571053529375,
+      "p_adj": 1.0,
+      "reasons": [
+        "Win rate is not significant after correcting for the number of strategies and variants tried."
+      ],
+      "trials": 5,
+      "verdict": "UNPROVEN",
+      "win_rate": 0.8,
+      "wins": 4
+    },
+    "spread_weekly": {
+      "eras": 5,
+      "eras_lost": 4,
+      "eras_won": 1,
+      "index_trials": 5,
+      "index_wins": 1,
+      "median_ret": -0.05406749732787579,
+      "p_adj": 1.0,
+      "reasons": [
+        "The median trial lost money after costs."
+      ],
+      "trials": 5,
+      "verdict": "AVOID",
+      "win_rate": 0.2,
+      "wins": 1
+    },
+    "trailing_stop": {
+      "eras": 6,
+      "eras_lost": 6,
+      "eras_won": 0,
+      "median_ret": 0.5114708433584307,
+      "p_adj": 2.0283621148408937e-12,
+      "reasons": [
+        "Lost a majority of tickers in 6 of 6 eras."
+      ],
+      "trials": 229,
+      "verdict": "AVOID",
+      "win_rate": 0.26200873362445415,
+      "wins": 60
+    },
+    "ts_momentum": {
+      "eras": 6,
+      "eras_lost": 6,
+      "eras_won": 0,
+      "median_ret": 0.491725307697233,
+      "p_adj": 3.677478322088741e-19,
+      "reasons": [
+        "Lost a majority of tickers in 6 of 6 eras."
+      ],
+      "trials": 229,
+      "verdict": "AVOID",
+      "win_rate": 0.2052401746724891,
+      "wins": 47
+    },
+    "turn_of_month": {
+      "eras": 6,
+      "eras_lost": 6,
+      "eras_won": 0,
+      "median_ret": 0.19470783287163584,
+      "p_adj": 2.3365518049274487e-16,
+      "reasons": [
+        "Lost a majority of tickers in 6 of 6 eras."
+      ],
+      "trials": 229,
+      "verdict": "AVOID",
+      "win_rate": 0.22707423580786026,
+      "wins": 52
+    }
+  }
+}
