@@ -28,6 +28,13 @@ main{max-width:1180px;margin:0 auto;padding:22px 22px 60px;width:100%}
 .console{background:#07090c;border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace;color:#b9f5c8;min-height:176px;margin:0;white-space:pre-wrap}
 .review{list-style:none;margin:0;padding:0;font-size:13px;columns:2;column-gap:18px}.review li{margin:0 0 5px;break-inside:avoid;max-width:none}.review .warn{color:var(--text)}.review .okk{color:var(--text2)}
 .checks{list-style:none;margin:0;padding:0;font-size:14px}.checks li{display:grid;grid-template-columns:86px minmax(160px,340px) 1fr;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);max-width:none;margin:0}.checks small{color:var(--text2)}.ck{font-weight:700}.ck.p{color:var(--good)}.ck.f{color:var(--crit)}.ck.w{color:var(--text2)}
+.edition{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between;margin-bottom:14px}.edition h1{margin:0;font-size:30px}.ed-k{color:var(--text2);font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.ed-next{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 16px;display:grid}.ed-next span,.ed-next small{color:var(--text2);font-size:12px}.ed-next b{font-size:17px}
+.banner{background:#16283f;border:1px solid #28507f;border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:14px}
+.newtag{font-size:11px;font-weight:700;color:#0e1116;background:var(--s3);border-radius:4px;padding:1px 5px;margin-left:6px}
+.why{margin:0;padding-left:16px;color:var(--text2);font-size:13px}.why li{margin:0;max-width:none}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;color:var(--text2);margin-top:6px}.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.tip{position:absolute;pointer-events:none;background:#0b0e13;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px;white-space:nowrap;z-index:5}
 .rules{margin:0;padding-left:20px;font-size:14px}.rules li{margin-bottom:4px}
 .mk{width:10px!important;height:10px!important;border-radius:50%!important}.mk.win{background:var(--good);border-radius:0!important;clip-path:polygon(50% 0,100% 100%,0 100%)}.mk.loss{background:var(--crit)}
 h1{font-size:26px;margin:0 0 4px;letter-spacing:-.01em}
@@ -143,6 +150,32 @@ ul{margin:8px 0 0;padding-left:20px}li{margin-bottom:6px;max-width:80ch}
 <h2>Which indicators earn their place</h2>
 <p class="sub" id="bt-indsub"></p>
 <div class="scroll"><table id="bt-ind"></table></div>
+</section>
+</div>
+
+<div data-tab="scan">
+<div class="edition"><div><div class="ed-k">Monthly debit-spread scan</div><h1 id="sc-title"></h1><p class="sub" id="sc-sub"></p></div>
+<div class="ed-next"><span>Next edition</span><b id="sc-next"></b><small id="sc-count"></small></div></div>
+<div class="banner" id="sc-banner" hidden></div>
+<div class="tiles" id="sc-tiles"></div>
+<section class="card">
+<h2>This month's ten to look at more closely</h2>
+<p class="sub">A research shortlist for one-month bull call debit spreads, not a buy list. The spread shown for each is an estimate from modelled option prices; check the real quote and the next results date before acting.</p>
+<div class="scroll"><table id="sc-list"></table></div>
+<p class="note" id="sc-dropped"></p>
+</section>
+<section class="card">
+<h2>How the last finished shortlist did <span class="tag" id="sc-lasttag"></span></h2>
+<p class="sub" id="sc-lastsub"></p>
+<div class="scroll"><table id="sc-last"></table></div>
+</section>
+<section class="card">
+<h2>Track record: share of spreads that made money</h2>
+<p class="sub" id="sc-tracksub"></p>
+<div id="sc-chart" style="position:relative"></div>
+<div class="legend" id="sc-legend"></div>
+<details style="margin-top:12px"><summary>Every edition as a table</summary><div class="scroll" style="max-height:360px"><table id="sc-track"></table></div></details>
+<p class="note">How the scan works: each month-end every stock and fund on the watch list is scored on its three-month and one-month price change, whether it is above its 50-day and 200-day averages, whether its daily swings have calmed, and whether it has pulled back inside an uptrend. The ten highest scores make the edition. To score an edition, a one-month bull call spread is priced on every stock scanned: buy the call at the share price, sell the call one expected monthly move higher, with 5% lost to the bid-ask spread on entry and 2% on exit. Option prices are modelled, not real quotes. The watch list is made of companies that are large today, so past results are better than an investor would have seen at the time.</p>
 </section>
 </div>
 
@@ -402,7 +435,7 @@ render();
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const sp=x=>(x>=0?'+':'')+(x*100).toFixed(1)+'%';
 let tab='bot', ssel=null, agentFilter='All';
-const TABS=[['bot','Bot'],['learn','Learning'],['day','Strategy tests'],['spreads','Monthly spreads'],['pipeline','Today'],['agents','Agents'],['intel','Market intel']];
+const TABS=[['scan','Spread scan'],['bot','Bot'],['learn','Learning'],['day','Strategy tests'],['spreads','Monthly spreads'],['pipeline','Today'],['agents','Agents'],['intel','Market intel']];
 function drawTabs(){
  $('#tabs').innerHTML=TABS.map(t=>`<button data-t="${t[0]}" aria-pressed="${tab===t[0]}">${t[1]}</button>`).join('');
  document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;drawTabs();if(tab==='rules')render()});
@@ -519,6 +552,39 @@ function drawBot(){
  $('#bt-ind').innerHTML='<thead><tr><th>Indicator</th><th class="n">First half: true</th><th class="n">false</th><th class="n">Second half: true</th><th class="n">false</th><th>Holds up?</th></tr></thead><tbody>'+B.indicators.map(r=>`<tr><td>${r.yes[0].toUpperCase()+r.yes.slice(1)}</td><td class="n">${sp(r.h1_yes)}</td><td class="n">${sp(r.h1_no)}</td><td class="n">${sp(r.h2_yes)}</td><td class="n">${sp(r.h2_no)}</td><td>${r.stable?`<span class="tone good"></span>Yes, by ${(r.edge*100).toFixed(1)} points`:'<span class="tone bad"></span>No'}</td></tr>`).join('')+'</tbody>';
  $('#bt-gens').innerHTML='<thead><tr><th>#</th><th>Adopted</th><th>Why it changed</th><th class="n">Trades after</th><th class="n">Won</th><th class="n">Average per trade</th><th class="n">Profit or loss</th></tr></thead><tbody>'+B.gens.map(g=>`<tr><td>${g.gen}</td><td>${B.days[Math.max(g.day,B.warmup)]}</td><td style="max-width:520px">${esc(g.reason)}</td><td class="n">${g.n}</td><td class="n">${g.wins}</td><td class="n">${g.avg===null?'':`<span class="tone ${g.avg>=0?'good':'bad'}"></span>${sp(g.avg)}`}</td><td class="n ${g.pnl>=0?'up':'dn'}">${sgn(g.pnl)}</td></tr>`).join('')+'</tbody>';
 }
+/* ---------- monthly stock scan ---------- */
+function drawScan(){
+ const C=L.scan;if(!C){const t=document.querySelector('[data-tab=scan]');if(t)t.innerHTML='<section class="card"><h2>Spread scan</h2><p class="sub">No scan has been saved yet.</p></section>';return}
+ const col=x=>`style="color:var(--${x>=0?'good':'crit'})"`,p0=x=>Math.round(x*100)+'%';
+ const T=C.track,last=T[T.length-1],S=C.stats,nw=C.shortlist.filter(x=>x.new).length,wins=t=>t.stocks.filter(r=>r[1]>0).length;
+ $('#sc-title').textContent=C.edition+' edition';
+ $('#sc-sub').textContent=`An agent scanned ${C.scanned} stocks and funds on ${C.picked_on} and kept ${C.shortlist.length} that deserve a closer look for a debit spread. Prices through ${C.asof}.`;
+ $('#sc-next').textContent=C.next_edition;
+ const days=Math.ceil((new Date(C.next_edition)-new Date())/864e5);$('#sc-count').textContent=days>0?`in ${days} day${days===1?'':'s'}`:'due now';
+ try{const k='flowtrade-scan-edition',seen=localStorage.getItem(k);if(seen&&seen!==C.edition){const b=$('#sc-banner');b.hidden=false;b.textContent=`New since your last visit (${seen}): ${nw} new name${nw===1?'':'s'} on the shortlist, ${C.dropped.length} dropped, and the ${last.edition} edition has been scored below.`}localStorage.setItem(k,C.edition)}catch(e){}
+ $('#sc-tiles').innerHTML=[['Stocks scanned',C.scanned,`of ${C.listed} on the watch list`],['Shortlisted',C.shortlist.length,`${nw} new this month`],[`Last finished edition (${last.edition})`,`${wins(last)} of ${last.stocks.length} won`,`all stocks scanned: ${p0(last.win_all)} won`],['Shortlist spreads that made money',p0(S.win),`all stocks scanned: ${p0(S.win_all)} · ${S.months} editions`],['Average return on premium',sp(S.ret),`all stocks scanned: ${sp(S.ret_all)}`,S.ret]].map(t=>`<div class="tile"><span>${t[0]}</span><b ${t[3]!==undefined?col(t[3]):''}>${t[1]}</b><small>${t[2]}</small></div>`).join('');
+ $('#sc-list').innerHTML='<thead><tr><th>#</th><th>Stock</th><th>Why it is on the list</th><th>Spread to look at (estimate)</th><th class="n">Price when picked</th><th class="n">Now</th><th class="n">Since picked</th></tr></thead><tbody>'+C.shortlist.map((x,i)=>`<tr><td>${i+1}</td><td><b>${esc(x.stock)}</b>${x.new?'<span class="newtag">NEW</span>':''}</td><td><ul class="why">${x.reasons.map(r=>`<li>${esc(r)}</li>`).join('')}</ul></td><td>Buy the ${x.long} call, sell the ${x.short} call<br><small style="color:var(--text2)">about $${x.cost} to make up to $${x.max_profit}</small></td><td class="n">$${x.price.toFixed(2)}</td><td class="n">$${x.now.toFixed(2)}</td><td class="n" ${col(x.since)}>${sp(x.since)}</td></tr>`).join('')+'</tbody>';
+ $('#sc-dropped').textContent=C.dropped.length?`Dropped since last month: ${C.dropped.join(', ')}.`:'No names dropped since last month.';
+ $('#sc-lasttag').textContent=last.win>last.win_all?'Beat the average stock':last.win<last.win_all?'Behind the average stock':'Level with the average stock';
+ $('#sc-lastsub').textContent=`The ${last.edition} edition was picked on ${last.picked_on} and its one-month spreads expired on ${last.through}. ${wins(last)} of ${last.stocks.length} made money, averaging ${sp(last.ret)} on the premium paid. Across all ${last.n} stocks scanned, ${p0(last.win_all)} of spreads made money, averaging ${sp(last.ret_all)}.`;
+ $('#sc-last').innerHTML='<thead><tr><th>Stock</th><th>Result</th><th class="n">Return on premium</th></tr></thead><tbody>'+last.stocks.slice().sort((a,b)=>b[1]-a[1]).map(r=>`<tr><td><b>${esc(r[0])}</b></td><td><span class="tone ${r[1]>0?'good':'bad'}"></span>${r[1]>0?'Won':'Lost'}</td><td class="n" ${col(r[1])}>${sp(r[1])}</td></tr>`).join('')+'</tbody>';
+ $('#sc-tracksub').textContent=`${S.months} finished editions since ${S.first}. On average ${p0(S.win)} of the shortlist's spreads made money against ${p0(S.win_all)} for all stocks scanned; in the last 12 editions, ${p0(S.last12_win)} against ${p0(S.last12_win_all)}. All ten won in ${S.all_won} editions and none won in ${S.none_won}. The shortlist had the higher win rate in ${S.beat} editions. The chart shows the average over the previous 12 editions.`;
+ const ser=[['win','Shortlist of ten','var(--s1)'],['win_all','All stocks scanned','var(--s2)']],g={},K=12;
+ ser.forEach(([k])=>{g[k]=T.map((t,i)=>i<K-1?null:T.slice(i-K+1,i+1).reduce((a,x)=>a+x[k],0)/K)});
+ const W=1040,H=280,l=44,r=170,tp=12,b=26,n=T.length,X=i=>l+i*(W-l-r)/(n-1),Y=v=>tp+(1-v)*(H-tp-b);
+ let sv=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">`;
+ [0,.25,.5,.75,1].forEach(v=>{sv+=`<line x1="${l}" x2="${W-r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${l-8}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="var(--text2)">${v*100}%</text>`});
+ T.forEach((t,i)=>{if(t.edition.endsWith('-01')&&(+t.edition.slice(0,4))%2===0)sv+=`<text x="${X(i)}" y="${H-8}" text-anchor="middle" font-size="11" fill="var(--text2)">${t.edition.slice(0,4)}</text>`});
+ ser.forEach(([k,nm,c])=>{sv+=`<polyline fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round" points="${g[k].map((v,i)=>v===null?'':X(i)+','+Y(v)).join(' ')}"/>`});
+ const ends=ser.map(([k,nm,c])=>({k,nm,y:Y(g[k][n-1])})).sort((a,b)=>a.y-b.y);if(ends[1].y-ends[0].y<15)ends[1].y=ends[0].y+15;
+ ends.forEach(e=>{sv+=`<text x="${W-r+8}" y="${e.y+4}" font-size="12" fill="var(--text)">${e.nm} ${p0(g[e.k][n-1])}</text>`});
+ sv+=`<line id="sc-x" y1="${tp}" y2="${H-b}" stroke="var(--text2)" stroke-dasharray="3 3" visibility="hidden"/><rect id="sc-hit" x="${l}" y="${tp}" width="${W-l-r}" height="${H-tp-b}" fill="transparent"/></svg><div class="tip" id="sc-tip" hidden></div>`;
+ const box=$('#sc-chart');box.innerHTML=sv;const hit=$('#sc-hit'),tip=$('#sc-tip'),xl=$('#sc-x');
+ hit.addEventListener('mousemove',ev=>{const R=hit.getBoundingClientRect(),i=Math.max(0,Math.min(n-1,Math.round((ev.clientX-R.left)/R.width*(n-1)))),t=T[i];xl.setAttribute('x1',X(i));xl.setAttribute('x2',X(i));xl.setAttribute('visibility','visible');tip.hidden=false;tip.innerHTML=`<b>${t.edition} edition</b><br>Shortlist: ${wins(t)} of ${t.stocks.length} won, ${sp(t.ret)}<br>All scanned: ${p0(t.win_all)} won, ${sp(t.ret_all)}`+(g.win[i]!==null?`<br>12-edition average: ${p0(g.win[i])} against ${p0(g.win_all[i])}`:'');const B=box.getBoundingClientRect();tip.style.left=Math.min(ev.clientX-B.left+14,B.width-250)+'px';tip.style.top=(ev.clientY-B.top+10)+'px'});
+ hit.addEventListener('mouseleave',()=>{tip.hidden=true;xl.setAttribute('visibility','hidden')});
+ $('#sc-legend').innerHTML=ser.map(([k,nm,c])=>`<span><i style="background:${c}"></i>${nm}</span>`).join('');
+ $('#sc-track').innerHTML='<thead><tr><th>Edition</th><th class="n">Shortlist won</th><th class="n">Return</th><th class="n">All scanned won</th><th class="n">Return</th><th>Stocks</th></tr></thead><tbody>'+T.slice().reverse().map(t=>`<tr><td>${t.edition}</td><td class="n">${wins(t)} of ${t.stocks.length}</td><td class="n" ${col(t.ret)}>${sp(t.ret)}</td><td class="n">${p0(t.win_all)}</td><td class="n">${sp(t.ret_all)}</td><td style="color:var(--text2);font-size:12px">${t.stocks.map(c=>c[0]).join(', ')}</td></tr>`).join('')+'</tbody>';
+}
 /* ---------- pre-trade checklist ---------- */
 const ckRow=c=>`<li><span class="ck ${c.ok===true?'p':c.ok===false?'f':'w'}">${c.ok===true?'✓ Pass':c.ok===false?'✗ Fail':'… At the open'}</span><span>${esc(c.check)}</span><small>${esc(c.detail)}</small></li>`;
 function drawPreflight(){
@@ -599,7 +665,7 @@ function drawPipeline(){
  playPipeline(matchMedia('(prefers-reduced-motion:reduce)').matches);
  if(http)setInterval(()=>fetch('live.json',{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j.time!==L.time)location.reload()}).catch(()=>{}),30000);
 }
-if(L){drawTabs();drawBot();drawPreflight();drawLearn();drawDay();drawBalance();drawPipeline();drawSpreads();drawAgents();drawIntel()}else{tab='rules';document.querySelectorAll('[data-tab]').forEach(d=>d.hidden=d.dataset.tab!=='rules')}
+if(L){drawTabs();drawScan();drawBot();drawPreflight();drawLearn();drawDay();drawBalance();drawPipeline();drawSpreads();drawAgents();drawIntel()}else{tab='rules';document.querySelectorAll('[data-tab]').forEach(d=>d.hidden=d.dataset.tab!=='rules')}
 
 
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change',render);

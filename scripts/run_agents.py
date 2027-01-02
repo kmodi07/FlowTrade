@@ -11,7 +11,7 @@ sys.path.insert(0, str(ROOT))
 
 import pandas as pd  # noqa: E402
 
-from flowtrade import daytrade, evolve, library, preflight, intel, ledger, paper, render, sources, spreads  # noqa: E402
+from flowtrade import daytrade, evolve, library, preflight, scanner, intel, ledger, paper, render, sources, spreads  # noqa: E402
 
 IV_CASES = {"cheap": 0.9, "base": 1.0, "dear": 1.15}
 
@@ -97,6 +97,7 @@ def main():
             "trend": "uptrend" if f.vs_sma200 > 0 else "downtrend", "vs_sma200": float(f.vs_sma200), "rsi": float(f.rsi14 * 100),
             "strikes": row.param, "px_in": float(d.Close.loc[r.entry]), "px_out": float(d.Close.loc[r.expiry]), "ret": float(r.ret)})
     live["daytrade"] = daytrade.study(px["SPY"], sources.prices("%5EVIX").Close)
+    live["scan"] = scanner.saved()       # refreshed monthly by `python3 -m flowtrade.scanner`
     live["library"] = library.study(px["SPY"], sources.prices("%5EVIX").Close, daytrade.PRICING["slightly dear"])
     evolve.WORLD.update(sources.world())
     live["bot"] = evolve.build(px["SPY"], sources.prices("%5EVIX").Close)
