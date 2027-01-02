@@ -434,7 +434,7 @@ render();
 
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const sp=x=>(x>=0?'+':'')+(x*100).toFixed(1)+'%';
-let tab='bot', ssel=null, agentFilter='All';
+let tab='scan', ssel=null, agentFilter='All';
 const TABS=[['scan','Spread scan'],['bot','Bot'],['learn','Learning'],['day','Strategy tests'],['spreads','Monthly spreads'],['pipeline','Today'],['agents','Agents'],['intel','Market intel']];
 function drawTabs(){
  $('#tabs').innerHTML=TABS.map(t=>`<button data-t="${t[0]}" aria-pressed="${tab===t[0]}">${t[1]}</button>`).join('');

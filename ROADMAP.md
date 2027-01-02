@@ -126,3 +126,10 @@ Result so far: 0 proven, 12 avoid. Every timing rule lost to holding.
   fetched at build time and not stored in this repository.
 - Trials within an era are correlated, so the binomial test overstates
   confidence. The era-consistency condition is the safeguard.
+
+## Phase 2n: monthly debit-spread scan (done)
+- `flowtrade/scanner.py`: each month-end scores 120 optionable stocks and funds, shortlists ten for a
+  one-month bull call spread, and scores every past edition. Saved to `ledger/stock_scan.json`; refresh
+  with `python3 -m flowtrade.scanner`. It is the page's opening tab, built as a monthly edition.
+- Result 2007-2026 (239 editions, modelled prices): 42% of the shortlist's spreads made money against
+  41% for all stocks scanned. The first scoring rule adds almost nothing; improving it is the next step.
